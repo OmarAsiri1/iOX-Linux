@@ -3,15 +3,15 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Sign crate's unsigned IPA (a release's crate-unsigned.ipa, or
+# Sign iOX's unsigned IPA (a release's crate-unsigned.ipa, or
 # Scripts/build-ipa.sh's) with your own Apple development certificate and
 # provisioning profiles, and optionally install it on an iPhone. INSTALL.md
 # walks through it. Needs nothing else from this repository.
 #
-#     BUNDLE_ID=com.you.crate ./sign-ipa.sh crate-unsigned.ipa                 # writes crate-signed.ipa beside it
-#     BUNDLE_ID=com.you.crate ./sign-ipa.sh crate-unsigned.ipa --install UDID  # and installs it
+#     BUNDLE_ID=com.you.iOX ./sign-ipa.sh crate-unsigned.ipa                 # writes crate-signed.ipa beside it
+#     BUNDLE_ID=com.you.iOX ./sign-ipa.sh crate-unsigned.ipa --install UDID  # and installs it
 #
-# BUNDLE_ID is the app's bundle ID under your team (com.amendez.crate, this
+# BUNDLE_ID is the app's bundle ID under your team (com.omarasiri1.iOX, this
 # project's, if unset); the JIT helper inside it becomes BUNDLE_ID.jithelper.
 # Each is signed with a development profile from ~/Library: one for its own
 # bundle ID if there is one, otherwise your team's wildcard profile. The team
@@ -25,7 +25,7 @@
 # let a VM use more memory, but crate runs without them.
 set -euo pipefail
 
-BUNDLE_ID="${BUNDLE_ID:-com.amendez.crate}"
+BUNDLE_ID="${BUNDLE_ID:-com.omarasiri1.iOX}"
 HELPER_ID="$BUNDLE_ID.jithelper"
 MEMORY_ENTITLEMENTS="com.apple.developer.kernel.increased-memory-limit com.apple.developer.kernel.extended-virtual-addressing"
 
@@ -104,8 +104,11 @@ entitlements_for() {
 
 ditto -x -k "$IPA" "$WORK/ipa"
 APP="$(echo "$WORK"/ipa/Payload/*.app)"
-HELPER="$APP/PlugIns/CrateJITHelper.appex"
-[ -d "$HELPER" ] || { echo "no CrateJITHelper.appex in $IPA" >&2; exit 1; }
+HELPER="$(find "$APP/PlugIns" -maxdepth 1 -type d -name '*.appex' -print -quit 2>/dev/null)"
+[ -n "$HELPER" ] && [ -d "$HELPER" ] || {
+    echo "no embedded JIT helper extension in $IPA" >&2
+    exit 1
+}
 
 app_profile="${PROFILE:-$(profile_for "$BUNDLE_ID")}"
 TEAM="$(profile_value "$app_profile" TeamIdentifier.0)"

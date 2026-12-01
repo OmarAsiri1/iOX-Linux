@@ -25,10 +25,10 @@ static NSMutableArray *liveExtensions;
 
 void crate_helper_request(NSDictionary *request,
                           void (^done)(NSDictionary *_Nullable reply, NSString *_Nullable failure)) {
-    NSURL *url = [NSBundle.mainBundle.builtInPlugInsURL URLByAppendingPathComponent:@"CrateJITHelper.appex"];
+    NSURL *url = [NSBundle.mainBundle.builtInPlugInsURL URLByAppendingPathComponent:@"iOXJITHelper.appex"];
     NSString *identifier = [NSBundle bundleWithURL:url].bundleIdentifier;
     if (!identifier) {
-        done(nil, @"crate's JIT helper is missing from the app.");
+        done(nil, @"iOX's JIT helper is missing from the app.");
         return;
     }
     Class extensionClass = NSClassFromString(@"NSExtension");
@@ -37,13 +37,13 @@ void crate_helper_request(NSDictionary *request,
         extensionClass = NSClassFromString(@"NSExtension");
     }
     if (!extensionClass) {
-        done(nil, @"iOS has no way to start crate's JIT helper.");
+        done(nil, @"iOS has no way to start iOX's JIT helper.");
         return;
     }
     NSError *error = nil;
     id extension = [extensionClass extensionWithIdentifier:identifier error:&error];
     if (!extension) {
-        done(nil, [NSString stringWithFormat:@"iOS wouldn't find crate's JIT helper (%@).",
+        done(nil, [NSString stringWithFormat:@"iOS wouldn't find iOX's JIT helper (%@).",
                    error.localizedDescription ?: @"no reason given"]);
         return;
     }
@@ -81,6 +81,6 @@ void crate_helper_request(NSDictionary *request,
     NSExtensionItem *item = [NSExtensionItem new];
     item.userInfo = request;
     [extension beginExtensionRequestWithInputItems:@[item] completion:^(NSUUID *requestID) {
-        if (!requestID) finish(nil, @"iOS wouldn't start crate's JIT helper.");
+        if (!requestID) finish(nil, @"iOS wouldn't start iOX's JIT helper.");
     }];
 }

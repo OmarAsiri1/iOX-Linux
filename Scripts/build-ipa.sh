@@ -3,8 +3,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-# Build crate as an unsigned IPA, as the ipa workflow does: an iPhone Release
-# archive with signing off, Payload/Crate.app zipped. Anyone can then sign it
+# Build iOX as an unsigned IPA, as the ipa workflow does: an iPhone Release
+# archive with signing off, Payload/iOX.app zipped. Anyone can then sign it
 # with their own certificate; Scripts/sign-ipa.sh does it with this team's.
 #
 #     ./Scripts/build-ipa.sh [OUT]     # default build/crate-unsigned.ipa
@@ -22,11 +22,11 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 cd "$REPO"
 xcodegen generate --quiet
-xcodebuild archive -quiet -project Crate.xcodeproj -scheme Crate -configuration Release \
-    -destination generic/platform=iOS -derivedDataPath "$WORK/derived" -archivePath "$WORK/Crate.xcarchive" \
+xcodebuild archive -quiet -project iOX-Linux.xcodeproj -scheme iOX -configuration Release \
+    -destination generic/platform=iOS -derivedDataPath "$WORK/derived" -archivePath "$WORK/iOX.xcarchive" \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
 mkdir "$WORK/Payload"
-cp -R "$WORK/Crate.xcarchive/Products/Applications/Crate.app" "$WORK/Payload/"
+cp -R "$WORK/iOX.xcarchive/Products/Applications/iOX.app" "$WORK/Payload/"
 rm -f "$OUT"
 (cd "$WORK" && ditto -c -k --keepParent Payload "$OUT")
 echo "$OUT"

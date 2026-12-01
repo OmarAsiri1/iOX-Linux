@@ -56,7 +56,7 @@ jobs:
           version=$(sed -n 's/^ *MARKETING_VERSION: "\(.*\)"$/\1/p' "$GITHUB_WORKSPACE/project.yml" | sort -u)
           build=$(sed -n 's/^ *CURRENT_PROJECT_VERSION: "\(.*\)"$/\1/p' "$GITHUB_WORKSPACE/project.yml" | sort -u)
           mkdir check && unzip -q crate-unsigned.ipa -d check
-          for plist in check/Payload/Crate.app/Info.plist check/Payload/Crate.app/PlugIns/*.appex/Info.plist; do
+          for plist in check/Payload/iOX.app/Info.plist check/Payload/iOX.app/PlugIns/*.appex/Info.plist; do
               got="$(plutil -extract CFBundleShortVersionString raw -o - "$plist") ($(plutil -extract CFBundleVersion raw -o - "$plist"))"
               [ "$got" = "$version ($build)" ] || {
                   echo "${plist#check/} says $got, but project.yml says $version ($build)" >&2; exit 1; }
