@@ -27,6 +27,8 @@ struct DisplayView: UIViewRepresentable {
     /// Where in the view the picture goes, when not all of it is open: above
     /// the fold, with iPhone Duo half open like a laptop.
     var openRegion: CGRect?
+    /// How a finger should control the guest pointer.
+    var touchMode: TouchMode = .standard
 
     func makeUIView(context: Context) -> ScreenView {
         let view = ScreenView(bridge: bridge)
@@ -39,13 +41,13 @@ struct DisplayView: UIViewRepresentable {
             view?.show(image)
             if !hasPicture.wrappedValue { hasPicture.wrappedValue = true }
         }
-        view.isTrackpad = bridge.isShownExternally
-        bridge.onExternalChange = { [weak view] shown in view?.isTrackpad = shown }
+        view.touchMode = touchMode
         return view
     }
 
     func updateUIView(_ view: ScreenView, context: Context) {
         view.openRegion = openRegion
+        view.touchMode = touchMode
         if showsKeyboard, !view.isFirstResponder {
             view.becomeFirstResponder()
         } else if !showsKeyboard {
@@ -105,6 +107,14 @@ struct DisplayView: UIViewRepresentable {
                 CATransaction.setDisableActions(true)
                 placePicture()
                 CATransaction.commit()
+            }
+        }
+        /// Changing the setting while a VM is open immediately switches the
+        /// gesture mapping and releases any button held in the old mode.
+        var touchMode: TouchMode = .standard {
+            didSet {
+                let trackpad = touchMode == .trackpad
+                if trackpad != isTrackpad { isTrackpad = trackpad }
             }
         }
         /// What a finger drives, so a change of mode can stop what's going on.
@@ -308,6 +318,7 @@ struct DisplayView: UIViewRepresentable {
         private func move(to location: CGPoint, buttons: UInt32? = nil) {
             if let buttons { pressed = buttons }
             let area = pointerArea
+            guard area.width > 0, area.height > 0 else { return }
             bridge.pointer(x: (location.x - area.minX) / area.width,
                            y: (location.y - area.minY) / area.height, buttons: pressed)
         }

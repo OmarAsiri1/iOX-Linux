@@ -3,8 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import SwiftUI
+import UIKit
 
-/// A VM, full screen. With JIT on it boots in crate and shows either its screen
+/// A VM, full screen. With JIT on it boots in iOX and shows either its screen
 /// or its console, a terminal on the serial port, with a switch between them
 /// in the toolbar. Without JIT it offers to turn it on.
 struct MachineScreen: View {
@@ -15,9 +16,11 @@ struct MachineScreen: View {
     @Environment(JITSession.self) private var jit
     @Environment(MachineRunner.self) private var runner
     @AppStorage(SettingsKey.jitMethod) private var jitMethod = JITMethod.standard.rawValue
+    @AppStorage(SettingsKey.touchMode) private var touchMode = TouchMode.standard.rawValue
 
     @State private var confirmingStop = false
     @State private var showing = Showing.display
+    @State private var showingQuickBar = false
     @State private var showsKeyboard = false
     @State private var hasPicture = false
     /// How many times the hinge has opened or closed further.
@@ -38,6 +41,7 @@ struct MachineScreen: View {
     enum Showing: Hashable {
         case display
         case console
+        case split
     }
     /// Debug builds pretending JIT is on have no code region to run in: they
     /// walk through a pretend boot instead.
@@ -49,6 +53,7 @@ struct MachineScreen: View {
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea(.container, edges: isRunning && !showingQuickBar ? .all : [])
                 // On the display the keyboard covers the VM's screen rather
                 // than shrinking it: a smaller view would offer the guest a new
                 // desktop size, which it keeps once the keyboard goes. The
@@ -59,9 +64,16 @@ struct MachineScreen: View {
                 .overlay(alignment: .bottomLeading) {
                     if let screenshot { thumbnail(screenshot) }
                 }
+                .overlay(alignment: .top) {
+                    if showingQuickBar && isRunning {
+                        quickBar
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                }
                 .background(Color.black.ignoresSafeArea())
                 .modifier(MachineTitle(title: "\(machine.name) \(machine.version)"))
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbar(showingQuickBar || !isRunning ? .automatic : .hidden, for: .navigationBar)
                 .toolbar { toolbar }
                 .confirmationDialog("Stop \(machine.name)?", isPresented: $confirmingStop,
                                     titleVisibility: .visible) {
@@ -75,6 +87,11 @@ struct MachineScreen: View {
                         .ignoresSafeArea()
                 }
                 .sensoryFeedback(.impact(weight: .light), trigger: screenshot?.id)
+                .overlay {
+                    ThreeFingerTapDetector {
+                        withAnimation(.snappy) { showingQuickBar.toggle() }
+                    }
+                }
         }
         // A connected display shows the VM's screen while this is up, the
         // console included (ExternalDisplay).
@@ -110,8 +127,9 @@ struct MachineScreen: View {
             ToolbarItemGroup(placement: .primaryAction) {
                 Toggle("Display", systemImage: "display", isOn: shows(.display))
                 Toggle("Terminal", systemImage: "apple.terminal", isOn: shows(.console))
+                Toggle("Split View", systemImage: "rectangle.split.2x1", isOn: shows(.split))
             }
-            if showing == .display {
+            if showing == .display || showing == .split {
                 if #available(iOS 27.0, *) {
                     keyboardItem.visibilityPriority(.high)
                     ToolbarOverflowMenu { screenshotButton }
@@ -131,6 +149,35 @@ struct MachineScreen: View {
         ToolbarItem(placement: .primaryAction) {
             Toggle("Keyboard", systemImage: "keyboard", isOn: $showsKeyboard)
         }
+    }
+
+    private var quickBar: some View {
+        HStack(spacing: 8) {
+            Label("Quick controls", systemImage: "hand.tap.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            Spacer(minLength: 4)
+
+            Button("Desktop", systemImage: "display") { showing = .display }
+            Button("TTY", systemImage: "apple.terminal") { showing = .console }
+            Button("Split", systemImage: "rectangle.split.2x1") { showing = .split }
+            if showing == .display || showing == .split {
+                Button("Keyboard", systemImage: "keyboard") { showsKeyboard.toggle() }
+            }
+            Button("Stop", systemImage: "stop.fill") { confirmingStop = true }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.bordered)
+        .tint(.primary)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(.ultraThinMaterial)
+        .clipShape(Capsule())
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
+        .accessibilityElement(children: .contain)
     }
 
     private var screenshotButton: some View {
@@ -201,16 +248,20 @@ struct MachineScreen: View {
                 pretendBoot
             } else if showing == .display {
                 display
-            } else {
+            } else if showing == .console {
                 console
+            } else {
+                split
             }
         } else if isThisMachine {
             switch runner.phase {
             case .idle, .starting, .running:
                 if showing == .display {
                     display
-                } else {
+                } else if showing == .console {
                     console
+                } else {
+                    split
                 }
             case .stopped(let message):
                 centered { ended(message, failed: false) }
@@ -219,7 +270,7 @@ struct MachineScreen: View {
             }
         } else if runner.isRunning {
             centered {
-                Text("Another VM is running. Stop it first: crate runs one VM at a time.")
+                Text("Another VM is running. Stop it first: iOX runs one VM at a time.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
             }
@@ -234,7 +285,8 @@ struct MachineScreen: View {
         GeometryReader { proxy in
             let open = Self.aboveFold(in: proxy, after: folds)
             DisplayView(bridge: runner.display, showsKeyboard: $showsKeyboard,
-                        hasPicture: $hasPicture, openRegion: open)
+                        hasPicture: $hasPicture, openRegion: open,
+                        touchMode: TouchMode(rawValue: touchMode) ?? .standard)
                 .onChange(of: open) { _, open in Self.log(open, in: proxy.size) }
         }
         // The keyboard covers the desktop rather than resizing it, which the
@@ -278,6 +330,25 @@ struct MachineScreen: View {
         }
     }
 
+    /// Desktop and serial TTY remain visible together, so boot diagnostics and
+    /// an interactive shell are available without switching modes.
+    private var split: some View {
+        GeometryReader { proxy in
+            let gap: CGFloat = 1
+            let paneWidth = (proxy.size.width - gap) / 2
+            HStack(spacing: gap) {
+                display
+                    .frame(width: paneWidth, height: proxy.size.height)
+                Rectangle()
+                    .fill(.white.opacity(0.16))
+                    .frame(width: gap)
+                ConsoleView(bridge: runner.console, keyboardRequests: keyboardRequests)
+                    .frame(width: paneWidth, height: proxy.size.height)
+            }
+            .background(.black)
+        }
+    }
+
     /// With iPhone Duo half open like a laptop (the fold across the view),
     /// the part above the fold, where the VM's screen or console goes, the
     /// keyboard below. Nil otherwise, including half open like a book: then
@@ -317,7 +388,7 @@ struct MachineScreen: View {
                 .foregroundStyle(.yellow)
             Text("JIT Is Off")
                 .font(.title2.bold())
-            Text("crate needs JIT to run \(machine.name). Turn it on, then the VM starts.")
+            Text("iOX needs JIT to run \(machine.name). Turn it on, then the VM starts.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Button {
@@ -514,5 +585,41 @@ private struct TitleUnlessBarsVertical: ViewModifier {
         content
             .navigationTitle(title)
             .toolbar(removing: verticalEdge == nil ? nil : .title)
+    }
+}
+
+/// A low-friction escape hatch for the immersive VM view. Three fingers reveal
+/// the controls without keeping a navigation bar permanently over Linux.
+private struct ThreeFingerTapDetector: UIViewRepresentable {
+    let onTap: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onTap: onTap)
+    }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView(frame: .zero)
+        view.backgroundColor = .clear
+        let tap = UITapGestureRecognizer(target: context.coordinator,
+                                         action: #selector(Coordinator.tapped))
+        tap.numberOfTouchesRequired = 3
+        tap.numberOfTapsRequired = 1
+        tap.cancelsTouchesInView = false
+        view.addGestureRecognizer(tap)
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
+
+    final class Coordinator: NSObject {
+        let onTap: () -> Void
+
+        init(onTap: @escaping () -> Void) {
+            self.onTap = onTap
+        }
+
+        @objc func tapped() {
+            onTap()
+        }
     }
 }

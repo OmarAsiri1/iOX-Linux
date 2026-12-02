@@ -13,8 +13,8 @@ import UIKit
 /// parts arrive, grows it to the VM's size, and writes the owner's settings
 /// for the first boot (SeedDisk).
 ///
-/// The download runs while crate is open, with the screen kept awake; leaving
-/// crate stops it, and its files go at the next launch (MachineStore).
+/// The download runs while iOX is open, with the screen kept awake; leaving
+/// iOX stops it, and its files go at the next launch (MachineStore).
 @MainActor
 @Observable
 final class Installer {
@@ -41,21 +41,32 @@ final class Installer {
     }
 
     func install(_ image: CatalogImage, memoryGB: Int, diskGB: Int, owner: SeedDisk,
+                 prepareHyprland: Bool = false,
+                 ttyOnly: Bool = false,
+                 installTouchDrivers: Bool = true,
                  into store: MachineStore) {
         guard !isBusy else { return }
         self.image = image
-        let machine = image.machine(memoryGB: memoryGB, diskGB: diskGB)
+        let machine = image.machine(
+            memoryGB: memoryGB,
+            diskGB: diskGB,
+            desktopOverride: ttyOnly ? "TTY only" : (prepareHyprland ? "Hyprland · preparing" : nil)
+        )
+        var seed = owner
+        seed.prepareHyprland = prepareHyprland
+        seed.ttyOnly = ttyOnly
+        seed.installTouchDrivers = installTouchDrivers
         let files = GuestFiles(for: machine)
         phase = .downloading(done: 0, total: image.downloadBytes)
         AppLog.write("install: \(image.id) \(image.version) as \(machine.id), "
                      + "footprint \(MemoryReport().footprint >> 20) MiB")
         let reporter = Reporter { [weak self] phase in self?.phase = phase }
-        // Locking the screen would suspend crate and end the install.
+        // Locking the screen would suspend iOX and end the install.
         UIApplication.shared.isIdleTimerDisabled = true
         task = Task {
             defer { UIApplication.shared.isIdleTimerDisabled = false }
             do {
-                try await Self.run(image, files: files, diskBytes: Int64(diskGB) << 30, owner: owner,
+                try await Self.run(image, files: files, diskBytes: Int64(diskGB) << 30, owner: seed,
                                    instance: machine.id, reporter: reporter)
                 store.add(machine)
                 AppLog.write("install: \(image.id) done")
@@ -140,7 +151,7 @@ enum InstallError: LocalizedError {
         switch self {
         case .download(let status): "The download stopped (HTTP \(status)). Try again."
         case .corrupt(let what): "\(what) didn't download correctly. Try again."
-        case .unsupported(let kind): "This image is packed in a way crate can't unpack (\(kind))."
+        case .unsupported(let kind): "This image is packed in a way iOX can't unpack (\(kind))."
         }
     }
 }
@@ -237,7 +248,7 @@ private final class Downloader: NSObject, URLSessionDownloadDelegate, @unchecked
 
     /// A chunk at a time, each let go before the next: FileHandle's reads
     /// are autoreleased, and the pool this thread drains at some later point
-    /// would otherwise hold a whole disk part, gigabytes over crate's limit.
+    /// would otherwise hold a whole disk part, gigabytes over iOX's limit.
     private static func sha256(of url: URL) throws -> String {
         var hasher = SHA256()
         let handle = try FileHandle(forReadingFrom: url)

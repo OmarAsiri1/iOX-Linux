@@ -15,12 +15,17 @@ struct InstallScreen: View {
 
     @State private var catalog = CatalogState.loading
     @State private var selectedID: String?
+    @State private var selectedDistributionID = ""
+    @State private var selectedDesktopID = "all"
     @AppStorage(SettingsKey.installMemoryGB) private var memoryGB = 6
     /// The size last picked, which may not be one this image or device offers:
     /// `diskGB` is the one that's used.
     @AppStorage(SettingsKey.installDiskGB) private var pickedDiskGB = DiskSize.standard
+    @AppStorage(SettingsKey.installTouchDrivers) private var installTouchDrivers = true
     @State private var askingForAccount = false
     @State private var confirmingCancel = false
+    @State private var prepareHyprland = false
+    @State private var ttyOnly = false
 
     /// The memory limits a VM can have, here and in its settings.
     static let memoryChoices = [2, 4, 6, 8, 10, 12]
@@ -47,8 +52,33 @@ struct InstallScreen: View {
         return []
     }
 
+    /// Distros are selected first so the desktop list never mixes images from
+    /// different operating systems.
+    private var availableDistributions: [Distribution] {
+        let ids = Set(images.map(\.distributionID))
+        return Distribution.all.filter { ids.contains($0.id) }
+    }
+
+    private var desktopOptions: [String] {
+        let desktops = images
+            .filter { selectedDistributionID.isEmpty || $0.distributionID == selectedDistributionID }
+            .map(\.desktop)
+            .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        return ["all"] + desktops.reduce(into: [String]()) { result, desktop in
+            if !result.contains(desktop) { result.append(desktop) }
+        }
+    }
+
+    private var filteredImages: [CatalogImage] {
+        images.filter { image in
+            let distroMatches = selectedDistributionID.isEmpty || image.distributionID == selectedDistributionID
+            let desktopMatches = selectedDesktopID == "all" || image.desktop == selectedDesktopID
+            return distroMatches && desktopMatches
+        }
+    }
+
     private var selected: CatalogImage? {
-        images.first { $0.id == selectedID } ?? images.first
+        filteredImages.first { $0.id == selectedID } ?? filteredImages.first
     }
 
     /// Nil when iOS doesn't say, in which case Install stays available.
@@ -67,8 +97,26 @@ struct InstallScreen: View {
     var body: some View {
         NavigationStack {
             List {
+                distroSection
+                    .disabled(installer.isBusy)
+
+                if desktopOptions.count > 2 {
+                    desktopSection
+                        .disabled(installer.isBusy)
+                }
+
                 imagesSection
                     .disabled(installer.isBusy)
+
+                Section {
+                    Toggle("TTY only (no desktop session)", isOn: $ttyOnly)
+                    Text("The VM boots to its serial console and text login instead of starting a graphical desktop. The selected image remains the base Linux image; this option changes its startup target.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } header: {
+                    Label("Display", systemImage: "apple.terminal")
+                }
+                .disabled(installer.isBusy)
 
                 Section {
                     Picker("Memory limit", selection: $memoryGB) {
@@ -85,6 +133,18 @@ struct InstallScreen: View {
                     Text(memoryFooter)
                 }
                 .disabled(installer.isBusy)
+
+                if canPrepareHyprland && !ttyOnly {
+                    Section {
+                        Toggle("Prepare Hyprland in background", isOn: $prepareHyprland)
+                        Text("Arch will install Hyprland, Waybar, a terminal, launchers, portals, screenshots, clipboard support, and fonts after the first boot. The desktop remains usable while it downloads.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } header: {
+                        Label("Arch Linux", systemImage: "sparkles")
+                    }
+                    .disabled(installer.isBusy)
+                }
 
                 Section {
                     diskSlider
@@ -121,11 +181,26 @@ struct InstallScreen: View {
                 // A finished install belongs to the image it was for.
                 if case .done = installer.phase { installer.reset() }
             }
+            .onChange(of: selectedDistributionID) {
+                selectedDesktopID = "all"
+                selectedID = filteredImages.first?.id
+                prepareHyprland = false
+                ttyOnly = false
+            }
+            .onChange(of: selectedDesktopID) {
+                selectedID = filteredImages.first?.id
+                prepareHyprland = false
+                ttyOnly = false
+            }
             .sheet(isPresented: $askingForAccount) {
                 if let selected {
                     AccountSheet(image: selected) { owner in
                         askingForAccount = false
-                        installer.install(selected, memoryGB: memoryGB, diskGB: diskGB, owner: owner, into: store)
+                        installer.install(selected, memoryGB: memoryGB, diskGB: diskGB, owner: owner,
+                                          prepareHyprland: prepareHyprland,
+                                          ttyOnly: ttyOnly,
+                                          installTouchDrivers: installTouchDrivers,
+                                          into: store)
                     }
                 }
             }
@@ -135,6 +210,39 @@ struct InstallScreen: View {
             } message: {
                 Text("What's downloaded so far is discarded.")
             }
+        }
+    }
+
+    @ViewBuilder
+    private var distroSection: some View {
+        Section {
+            Picker("Distribution", selection: $selectedDistributionID) {
+                ForEach(availableDistributions) { distribution in
+                    Text(distribution.name).tag(distribution.id)
+                }
+            }
+            .pickerStyle(.menu)
+        } header: {
+            Text("1. Choose a distribution")
+        } footer: {
+            Text("The desktop choices below are the images available for this distribution.")
+        }
+    }
+
+    @ViewBuilder
+    private var desktopSection: some View {
+        Section {
+            Picker("Desktop environment", selection: $selectedDesktopID) {
+                Text("Any available desktop").tag("all")
+                ForEach(desktopOptions.dropFirst(), id: \.self) { desktop in
+                    Text(desktop).tag(desktop)
+                }
+            }
+            .pickerStyle(.menu)
+        } header: {
+            Text("2. Choose a desktop")
+        } footer: {
+            Text("iOX installs the matching image, including its desktop packages and startup settings.")
         }
     }
 
@@ -156,8 +264,8 @@ struct InstallScreen: View {
                     Button("Try Again") { Task { await loadCatalog() } }
                 }
                 .padding(.vertical, 4)
-            case .loaded(let images):
-                ForEach(images) { image in
+            case .loaded:
+                ForEach(filteredImages) { image in
                     CatalogRow(
                         image: image,
                         isSelected: image.id == selected?.id,
@@ -165,6 +273,10 @@ struct InstallScreen: View {
                     ) {
                         selectedID = image.id
                     }
+                }
+                if filteredImages.isEmpty {
+                    Text("No image is available for that desktop yet.")
+                        .foregroundStyle(.secondary)
                 }
             }
         } header: {
@@ -177,6 +289,13 @@ struct InstallScreen: View {
         do {
             let fetched = try await Catalog.fetch()
             catalog = .loaded(fetched.images)
+            if selectedDistributionID.isEmpty || !fetched.images.contains(where: { $0.distributionID == selectedDistributionID }) {
+                selectedDistributionID = Distribution.all.first(where: { distro in
+                    fetched.images.contains { $0.distributionID == distro.id }
+                })?.id ?? fetched.images.first?.distributionID ?? ""
+            }
+            selectedDesktopID = "all"
+            selectedID = fetched.images.first { $0.distributionID == selectedDistributionID }?.id
         } catch {
             if case .loaded = catalog { return }
             catalog = .failed(error.localizedDescription)
@@ -186,7 +305,7 @@ struct InstallScreen: View {
     private var memoryFooter: String {
         var text = "The most memory the VM may use. You can change it later in the VM's settings."
         if let limit = MemoryReport().limit, UInt64(memoryGB) << 30 > limit {
-            text += " crate can only claim \(Format.memory(limit)) on this \(UIDevice.current.localizedModel), so the VM gets less."
+            text += " iOX can only claim \(Format.memory(limit)) on this \(UIDevice.current.localizedModel), so the VM gets less."
         }
         return text
     }
@@ -238,6 +357,12 @@ struct InstallScreen: View {
         "Stop Installing \(installer.image?.name ?? "")?"
     }
 
+    private var canPrepareHyprland: Bool {
+        guard let selected else { return false }
+        return selected.distributionID == "arch"
+            && !selected.desktop.localizedCaseInsensitiveContains("hyprland")
+    }
+
     // MARK: - Install controls
 
     @ViewBuilder
@@ -266,12 +391,12 @@ struct InstallScreen: View {
             case .downloading(let done, let total):
                 progress(title: "Downloading \(installer.image?.name ?? "")…",
                          value: total > 0 ? Double(done) / Double(total) : 0,
-                         detail: "\(Format.bytes(done)) of \(Format.bytes(total)) · Keep crate open until it's done.",
+                         detail: "\(Format.bytes(done)) of \(Format.bytes(total)) · Keep iOX open until it's done.",
                          cancellable: true)
             case .unpacking(let done, let total):
                 progress(title: "Unpacking \(installer.image?.name ?? "")…",
                          value: total > 0 ? Double(done) / Double(total) : 0,
-                         detail: "\(Format.bytes(done)) of \(Format.bytes(total)) · Keep crate open until it's done.",
+                         detail: "\(Format.bytes(done)) of \(Format.bytes(total)) · Keep iOX open until it's done.",
                          cancellable: true)
             case .finishing:
                 progress(title: "Installing \(installer.image?.name ?? "")…", value: nil,
@@ -369,7 +494,7 @@ enum DiskSize {
 
     /// What Linux writes across a new ext4 disk of `gb` once it's grown to
     /// it: zeroed inode tables, 256 bytes for every 16 KiB, a 64th of the
-    /// disk. crate's disk can't be told to leave zeros unwritten, so they take
+    /// disk. iOX's disk can't be told to leave zeros unwritten, so they take
     /// real space on the device. btrfs (Omarchy) writes none of it.
     static func setAside(_ gb: Int) -> UInt64 {
         (UInt64(gb) << 30) / 64
@@ -415,7 +540,7 @@ struct AccountSheet: View {
                     if !user.isEmpty && !userValid {
                         Text("Lowercase letters, numbers, \"-\" and \"_\", starting with a letter.")
                     } else {
-                        Text("What you sign in to \(image.name) with. crate keeps only a hash of the password.")
+                        Text("What you sign in to \(image.name) with. iOX keeps only a hash of the password.")
                     }
                 }
                 Section {

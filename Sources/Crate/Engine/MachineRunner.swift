@@ -6,17 +6,17 @@ import CrateEngine
 import Foundation
 import Observation
 
-/// The VM that's running, on crate (Frameworks/Crate.xcframework, built from
-/// the crate repository by Scripts/build-crate.sh).
+/// The VM that's running, on iOX (Frameworks/iOX.xcframework, built from
+/// the iOX repository by Scripts/build-iOX.sh).
 ///
-/// crate runs one machine per process, so crate has one of these. The guest's
-/// code runs from the region JITSession claimed at launch: crate never asks a
+/// iOX runs one machine per process, so iOX has one of these. The guest's
+/// code runs from the region JITSession claimed at launch: iOX never asks a
 /// debugger for memory itself. The console is the serial port (ttyAMA0), which
 /// shows the kernel from its first line; ConsoleBridge carries it to the
 /// screen. The display is a virtio GPU the guest draws on in software (2D), with
 /// a virtio keyboard and tablet; DisplayBridge carries frames out and input in.
 /// The network is user-mode, through libslirp (Scripts/build-slirp.sh): the
-/// guest gets 10.0.2.15 by DHCP and reaches the internet through crate.
+/// guest gets 10.0.2.15 by DHCP and reaches the internet through iOX.
 @MainActor @Observable
 final class MachineRunner {
     enum Phase: Equatable {
@@ -33,7 +33,7 @@ final class MachineRunner {
     let console = ConsoleBridge()
     let display = DisplayBridge()
     private var machine: OpaquePointer?
-    /// crate's memory in the log while the VM runs.
+    /// iOX's memory in the log while the VM runs.
     private let memoryLog = MemoryLog()
     #if DEBUG
     private let debugHooks = DebugHooks()
@@ -42,7 +42,7 @@ final class MachineRunner {
     init() {
         crate_set_log_callback({ _, level, message in
             guard let message else { return }
-            let tag = level == CRATE_LOG_ERROR ? "crate error: " : level == CRATE_LOG_WARN ? "crate warning: " : "crate: "
+            let tag = level == CRATE_LOG_ERROR ? "iOX error: " : level == CRATE_LOG_WARN ? "iOX warning: " : "iOX: "
             AppLog.write(tag + String(cString: message))
         }, nil, Self.logLevel)
     }
@@ -51,7 +51,7 @@ final class MachineRunner {
         phase == .starting || phase == .running
     }
 
-    /// What crate logs: its debug lines too, in debug builds launched with
+    /// What iOX logs: its debug lines too, in debug builds launched with
     /// CRATE_LOG=debug (virglrenderer's VREND_DEBUG output is among them).
     private static var logLevel: crate_log_level {
         #if DEBUG
@@ -74,9 +74,9 @@ final class MachineRunner {
             phase = .failed("\(vm.name)'s files aren't on this iPhone yet (\(files.missing.joined(separator: ", "))).")
             return
         }
-        // The guest writes to its disk; a copy crate can't write is useless to it.
+        // The guest writes to its disk; a copy iOX can't write is useless to it.
         if !FileManager.default.isWritableFile(atPath: files.disk.path) {
-            phase = .failed("crate can't write to \(vm.name)'s disk, so the VM can't use it. It needs to be put on this iPhone again.")
+            phase = .failed("iOX can't write to \(vm.name)'s disk, so the VM can't use it. It needs to be put on this iPhone again.")
             AppLog.write("vm: \(files.disk.path) isn't writable")
             return
         }
@@ -107,7 +107,7 @@ final class MachineRunner {
                         self.debugHooks.start(console: console, display: display)
                         #endif
                     } else {
-                        self.phase = .failed("crate couldn't start the VM: \(String(cString: crate_last_error())).")
+                        self.phase = .failed("iOX couldn't start the VM: \(String(cString: crate_last_error())).")
                     }
                 case .failure(let message):
                     AppLog.write("vm: \(message)")
@@ -117,7 +117,7 @@ final class MachineRunner {
         }
     }
 
-    /// Stops the VM at once, as pulling the plug does: crate's virt board has
+    /// Stops the VM at once, as pulling the plug does: iOX's virt board has
     /// no power button yet to ask the guest to shut down.
     func stop() {
         guard let machine, isRunning else { return }
@@ -147,7 +147,7 @@ final class MachineRunner {
             initrd = files.initrd.path
             disk = files.disk.path
             seed = FileManager.default.fileExists(atPath: files.seed.path) ? files.seed.path : nil
-            commandLine = vm.cmdline ?? Self.commandLine
+            commandLine = vm.desktop == "TTY only" ? Self.ttyCommandLine : (vm.cmdline ?? Self.commandLine)
             displayModes = display.modes(after: Self.modes(preferring: vm.display))
         }
 
@@ -168,7 +168,7 @@ final class MachineRunner {
         }
 
         /// What the VM asked for, unless that wouldn't fit beside the app in
-        /// what iOS lets crate have: the code region is already in the app's
+        /// what iOS lets iOX have: the code region is already in the app's
         /// footprint, and the guest's memory counts as it touches it.
         static func memory(askedGB: Int) -> Int {
             let asked = askedGB * 1024
@@ -196,8 +196,20 @@ final class MachineRunner {
             "getty@tty4.service", "getty@tty5.service", "getty@tty6.service",
         ].map { "systemd.mask=\($0)" }).joined(separator: " ")
 
+        /// A TTY-only VM never starts the image's graphical target, even if
+        /// the catalog image normally boots graphically.
+        static let ttyCommandLine = ([
+            "console=ttyAMA0", "root=/dev/vda", "rw", "net.ifnames=0",
+            "vt.global_cursor_default=0", "systemd.unit=multi-user.target",
+            "getty@tty1.service", "getty@tty2.service", "getty@tty3.service",
+            "getty@tty4.service", "getty@tty5.service", "getty@tty6.service",
+        ] + [
+            "systemd-timesyncd.service", "e2scrub_reap.service", "apt-daily.timer",
+            "apt-daily-upgrade.timer", "man-db.timer",
+        ].map { "systemd.mask=\($0)" }).joined(separator: " ")
+
         /// 3D on an iPhone, where the app embeds virglrenderer, ANGLE and
-        /// MoltenVK (Scripts/build-virgl.sh and the rest); crate falls back to
+        /// MoltenVK (Scripts/build-virgl.sh and the rest); iOX falls back to
         /// 2D, saying so in the log, if they don't load. The Simulator has none
         /// of them.
         #if targetEnvironment(simulator)
@@ -215,10 +227,10 @@ final class MachineRunner {
     nonisolated private static func create(_ settings: Settings, region: crate_code_region,
                                            console: ConsoleBridge, display: DisplayBridge,
                                            context: UnsafeMutableRawPointer) -> Created {
-        guard let config = crate_config_new("virt") else { return .failure("crate doesn't know the virt board.") }
+        guard let config = crate_config_new("virt") else { return .failure("iOX doesn't know the virt board.") }
         defer { crate_config_free(config) }
         func check(_ status: crate_status, _ what: String) -> String? {
-            status == CRATE_OK ? nil : "crate refused \(what): \(String(cString: crate_last_error()))."
+            status == CRATE_OK ? nil : "iOX refused \(what): \(String(cString: crate_last_error()))."
         }
         let steps: [() -> String?] = [
             { check(crate_config_set_cpu_backend(config, CRATE_CPU_JIT), "the CPU backend") },
@@ -266,7 +278,7 @@ final class MachineRunner {
         }
         var made: OpaquePointer?
         if let failure = check(crate_machine_create(config, &made), "to create the VM") { return .failure(failure) }
-        guard let made else { return .failure("crate made no VM.") }
+        guard let made else { return .failure("iOX made no VM.") }
         return .success(made)
     }
 
@@ -276,7 +288,7 @@ final class MachineRunner {
         case CRATE_STOP_POWER_OFF: text = "The VM shut down."
         case CRATE_STOP_RESET: text = "The VM asked to restart."
         case CRATE_STOP_KILLED: text = "The VM was stopped."
-        default: text = "The VM stopped: \(error ?? "crate gave no reason")."
+        default: text = "The VM stopped: \(error ?? "iOX gave no reason")."
         }
         AppLog.write("vm: \(text)")
         memoryLog.stop()
@@ -286,7 +298,7 @@ final class MachineRunner {
         console.detach()
         display.detach()
         // Its memory goes back now rather than when the next VM starts: the
-        // guest's RAM counts against crate's limit, which an install
+        // guest's RAM counts against iOX's limit, which an install
         // meanwhile needs.
         if let machine {
             crate_machine_free(machine)

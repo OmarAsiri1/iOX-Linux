@@ -17,6 +17,14 @@ struct SeedDisk {
     let hostname: String
     let timeZone: String
     let vendorData: String?
+    /// Arch-only first-boot setup. The install starts it in the background so
+    /// the VM can still boot while Hyprland's packages are downloaded.
+    var prepareHyprland = false
+    /// Install libinput/evdev packages in a new guest for better direct-touch
+    /// support. The virtio tablet remains usable without these packages.
+    var installTouchDrivers = true
+    /// Keep the VM at a text login instead of starting a desktop session.
+    var ttyOnly = false
 
     /// A user name Linux accepts: lowercase letters, digits, "_" and "-",
     /// starting with a letter or "_", at most 32 characters.
@@ -42,9 +50,24 @@ struct SeedDisk {
             lock_passwd: false
             passwd: "\(SHA512Crypt.hash(password))"
         ssh_pwauth: true
-        timezone: \(timeZone)
+        timezone: \(timeZone)\(firstBootSetup)
 
         """
+    }
+
+    private var firstBootSetup: String {
+        var commands: [String] = []
+        if installTouchDrivers {
+            commands.append("if command -v apt-get >/dev/null 2>&1; then export DEBIAN_FRONTEND=noninteractive; apt-get update -y && apt-get install -y libinput-tools evtest xserver-xorg-input-libinput; elif command -v pacman >/dev/null 2>&1; then pacman -Sy --noconfirm libinput evtest xf86-input-libinput; fi")
+        }
+        if ttyOnly {
+            commands.append("systemctl set-default multi-user.target; systemctl disable --now aterm-desktop.service || true")
+        }
+        if prepareHyprland {
+            commands.append("nohup bash -c 'set -o pipefail; pacman -Sy --noconfirm hyprland waybar foot wofi xdg-desktop-portal-hyprland polkit-gnome grim slurp wl-clipboard xorg-xwayland noto-fonts && systemctl set-default graphical.target' >/var/log/iOX-hyprland-install.log 2>&1 &")
+        }
+        guard !commands.isEmpty else { return "" }
+        return "\n\nruncmd:\n" + commands.map { "  - [bash, -lc, \"\($0)\"]" }.joined(separator: "\n")
     }
 
     func metaData(instance: UUID) -> String {

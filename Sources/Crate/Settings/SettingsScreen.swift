@@ -13,6 +13,8 @@ struct SettingsScreen: View {
     @AppStorage(SettingsKey.codeRegionMB) private var codeRegionMB = CodeRegion.standard
     @AppStorage(SettingsKey.logsEnabled) private var logsEnabled = true
     @AppStorage(SettingsKey.logsTrackMemory) private var trackMemory = true
+    @AppStorage(SettingsKey.touchMode) private var touchMode = TouchMode.standard.rawValue
+    @AppStorage(SettingsKey.installTouchDrivers) private var installTouchDrivers = true
 
     @State private var memory = MemoryReport()
     @State private var logURL: URL?
@@ -22,6 +24,7 @@ struct SettingsScreen: View {
         NavigationStack {
             Form {
                 jitSection
+                inputSection
                 memorySection
                 logsSection
                 aboutSection
@@ -29,6 +32,33 @@ struct SettingsScreen: View {
             .navigationTitle("Settings")
             .task { await refreshMemory() }
             .onAppear { logURL = logsEnabled ? LogExport.prepare() : nil }
+        }
+    }
+
+    // MARK: - Input
+
+    private var inputSection: some View {
+        Section {
+            Picker("Touch behavior", selection: $touchMode) {
+                ForEach(TouchMode.allCases) { mode in
+                    Text(mode.title).tag(mode.rawValue)
+                }
+            }
+            .pickerStyle(.menu)
+            Toggle("Install Linux touch drivers for new VMs", isOn: $installTouchDrivers)
+        } header: {
+            Text("Input")
+        } footer: {
+            Text(inputFooter)
+        }
+    }
+
+    private var inputFooter: String {
+        switch TouchMode(rawValue: touchMode) ?? .standard {
+        case .direct:
+            "Direct touch maps taps, drags, long-presses and two-finger scrolling to the Linux tablet. New VMs can also install libinput and evdev tools for better desktop support."
+        case .trackpad:
+            "Trackpad mode moves the Linux pointer relatively, with tap-to-click, two-finger scrolling and long-press dragging."
         }
     }
 
@@ -75,7 +105,7 @@ struct SettingsScreen: View {
                     }
                 }
             }
-            Toggle("Turn on JIT when crate opens", isOn: $jitAtLaunch)
+            Toggle("Turn on JIT when iOX opens", isOn: $jitAtLaunch)
             Picker("Code region", selection: $codeRegionMB) {
                 ForEach(CodeRegion.choices, id: \.self) { mb in
                     Text("\(mb) MB").tag(mb)
@@ -117,11 +147,11 @@ struct SettingsScreen: View {
         if let problem = jit.problem { parts.append(problem) }
         switch selectedMethod {
         case .builtInStikJIT:
-            parts.append("Built-in StikJIT needs this iPhone paired with crate and LocalDevVPN connected. Set Up JIT walks through both.")
+            parts.append("Built-in StikJIT needs this iPhone paired with iOX and LocalDevVPN connected. Set Up JIT walks through both.")
         case .stikDebug:
-            parts.append("StikDebug opens, asks you to confirm, then brings you back to crate.")
+            parts.append("StikDebug opens, asks you to confirm, then brings you back to iOX.")
         }
-        parts.append("crate needs JIT to run a VM. The code region is the memory set aside for translated code, claimed once per launch, so a change applies the next time crate opens.")
+        parts.append("iOX needs JIT to run a VM. The code region is the memory set aside for translated code, claimed once per launch, so a change applies the next time iOX opens.")
         return parts.joined(separator: "\n\n")
     }
 
@@ -191,13 +221,13 @@ struct SettingsScreen: View {
 
     private var logsFooter: String {
         guard logsEnabled else {
-            return "crate isn't logging, and has deleted its logs."
+            return "iOX isn't logging, and has deleted its logs."
         }
-        var text = "crate logs what it and the VM engine do, this launch and the last, so "
+        var text = "iOX logs what it and the VM engine do, this launch and the last, so "
             + "Export Logs can share them for a bug report."
         if trackMemory {
-            text += " Track Memory Use adds crate's memory use every \(MemoryLog.interval) seconds "
-                + "while a VM runs, about 40 KB an hour, so the log shows if iOS closed crate for using too much."
+            text += " Track Memory Use adds iOX's memory use every \(MemoryLog.interval) seconds "
+                + "while a VM runs, about 40 KB an hour, so the log shows if iOS closed iOX for using too much."
         }
         return text
     }
@@ -210,7 +240,7 @@ struct SettingsScreen: View {
         } header: {
             Text("About")
         } footer: {
-            Text("crate is open source under the MPL-2.0, and carries code from other projects under their own licenses.")
+            Text("iOX is open source under the MPL-2.0, and carries code from other projects under their own licenses.")
         }
     }
 }
