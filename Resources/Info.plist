@@ -5,7 +5,20 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>crate</string>
+	<string>iOX</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>iOX VM archive</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.omarasiri1.iox.vm-archive</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -22,10 +35,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.amendez.crate</string>
+			<string>com.omarasiri1.iOX</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>crate</string>
+				<string>iox</string>
 			</array>
 		</dict>
 	</array>
@@ -46,9 +59,9 @@
 		<string>_remotepairing-pairable-host._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>crate looks for this iPhone's Remote Pairing service to turn on JIT.</string>
+	<string>iOX looks for this iPhone's Remote Pairing service to turn on JIT.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>crate saves screenshots of your VMs to Photos.</string>
+	<string>iOX saves screenshots of your VMs to Photos.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -83,6 +96,30 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>iOX virtual machine archive</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.omarasiri1.iox.vm-archive</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>iox</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/vnd.iox.vm</string>
+				</array>
+			</dict>
+		</dict>
 	</array>
 </dict>
 </plist>

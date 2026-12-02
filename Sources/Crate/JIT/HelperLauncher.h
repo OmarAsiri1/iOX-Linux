@@ -6,7 +6,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/* Starts crate's JIT helper extension (PlugIns/CrateJITHelper.appex) with
+/* Starts iOX's JIT helper extension (PlugIns/CrateJITHelper.appex) with
    `request` as its input item's userInfo, and calls `done` once: with the
    reply item's userInfo, or with nil and why there wasn't one. `done` may run
    on any thread. See CrateJITHelper.swift for what goes in and comes out. */

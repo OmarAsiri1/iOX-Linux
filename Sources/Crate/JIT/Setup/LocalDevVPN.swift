@@ -11,10 +11,10 @@ import UIKit
 /// usually 49152, but looked up (RemotePairingPort) and passed to the helper.
 ///
 /// It opens on `localdevvpn://enable?scheme=X`, connects, and comes back to
-/// `X://`, which is crate's own URL scheme.
+/// `X://`, which is iOX's own URL scheme.
 enum LocalDevVPN {
     static let appStoreURL = URL(string: "https://apps.apple.com/app/localdevvpn/id6755608044")!
-    static let connectURL = URL(string: "localdevvpn://enable?scheme=crate")!
+    static let connectURL = URL(string: "localdevvpn://enable?scheme=iox")!
 
     /// Needs `localdevvpn` in LSApplicationQueriesSchemes, or iOS always says no.
     @MainActor
@@ -24,7 +24,7 @@ enum LocalDevVPN {
 
     enum Tunnel: Equatable {
         case up
-        /// iOS refused the connection: Local Network access is off for crate.
+        /// iOS refused the connection: Local Network access is off for iOX.
         case localNetworkDenied
         case down
     }
@@ -51,7 +51,7 @@ enum LocalDevVPN {
     /// service is on (RemotePairingPort). Only this iPhone answers on 10.7.0.1.
     ///
     /// With `waitingUpTo`, a tunnel that isn't up yet is checked again every
-    /// second until then: LocalDevVPN may still be connecting, or crate may
+    /// second until then: LocalDevVPN may still be connecting, or iOX may
     /// have only just come back from it. The result goes in the log.
     @MainActor
     static func check(waitingUpTo wait: Duration = .zero) async -> Check {
@@ -79,7 +79,7 @@ enum LocalDevVPN {
         let bonjour = looked.map { $0.map(String.init).joined(separator: ", ") } ?? "not needed or none"
         switch result.tunnel {
         case .up: AppLog.write("jit: LocalDevVPN is connected, Remote Pairing on port \(result.port ?? 0) (Bonjour: \(bonjour))")
-        case .localNetworkDenied: AppLog.write("jit: LocalDevVPN: Local Network access is off for crate")
+        case .localNetworkDenied: AppLog.write("jit: LocalDevVPN: Local Network access is off for iOX")
         case .down: AppLog.write("jit: LocalDevVPN isn't connected: nothing answered on 10.7.0.1 (Bonjour: \(bonjour))")
         }
         return result
@@ -104,7 +104,7 @@ enum LocalDevVPN {
     /// Whether a connection through the tunnel to `port` works.
     static func probe(port: UInt16 = RemotePairingPort.usual, timeout: TimeInterval = 1.5) async -> Tunnel {
         let connection = NWConnection(host: "10.7.0.1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
-        let queue = DispatchQueue(label: "com.amendez.crate.tunnel-probe")
+        let queue = DispatchQueue(label: "com.omarasiri1.iOX.tunnel-probe")
         return await withCheckedContinuation { continuation in
             // Everything below runs on `queue`, so answering once needs no lock.
             final class Once: @unchecked Sendable { var answered = false }

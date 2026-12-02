@@ -5,7 +5,7 @@
 import Foundation
 import os
 
-/// What iOS lets Crate have, read fresh each time one is made.
+/// What iOS lets iOX have, read fresh each time one is made.
 struct MemoryReport {
     /// STUB: whether the build carries the increased-memory-limit entitlement.
     /// iOS has no public call that reads a process's own entitlements, and this
@@ -15,16 +15,16 @@ struct MemoryReport {
     /// RAM in the device.
     let physical: UInt64
 
-    /// What Crate could allocate right now before jetsam kills it. Nil in the
+    /// What iOX could allocate right now before jetsam kills it. Nil in the
     /// Simulator, which has no jetsam limit and reports 0.
     let available: UInt64?
 
-    /// The most Crate can ever hold: what it holds now plus what is left.
+    /// The most iOX can ever hold: what it holds now plus what is left.
     var limit: UInt64? {
         available.map { $0 + footprint }
     }
 
-    /// Memory charged to Crate right now.
+    /// Memory charged to iOX right now.
     let footprint: UInt64
 
     init() {

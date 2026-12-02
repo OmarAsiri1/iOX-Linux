@@ -22,7 +22,7 @@ enum OSFamily: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-/// An operating system Crate knows how to install: what it is called and how it
+/// An operating system iOX knows how to install: what it is called and how it
 /// is drawn. A ``Machine`` is one installed copy of one of these.
 struct Distribution: Identifiable, Hashable {
     let id: String

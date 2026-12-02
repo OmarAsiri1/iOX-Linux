@@ -105,7 +105,7 @@ private struct HingeReader: ViewModifier {
     @Binding var signals: FoldSignals
     @Environment(\.toolbarVerticalEdge) private var verticalEdge
 
-    private static let log = Logger(subsystem: "com.amendez.crate", category: "layout")
+    private static let log = Logger(subsystem: "com.omarasiri1.iOX", category: "layout")
 
     func body(content: Content) -> some View {
         content

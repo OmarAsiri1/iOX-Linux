@@ -8,16 +8,16 @@ import StikJIT
 #endif
 
 /// The built-in JIT enabler: a second process that attaches a debugger to
-/// crate. crate can't do it itself, because attaching stops every thread of the
+/// iOX. iOX can't do it itself, because attaching stops every thread of the
 /// process being attached to, the one talking to the debugger included.
 ///
 /// A classic app extension on Apple's AR viewer point with a FALSEPREDICATE
-/// activation rule, so nothing but crate ever starts it: crate begins a request
+/// activation rule, so nothing but iOX ever starts it: iOX begins a request
 /// with NSExtension's private calls (HelperLauncher.m). One request, one reply,
 /// each the item's userInfo:
 ///
 ///   in:  "op": "enable" (the default) or "prepare"; "pairing", the pairing
-///        file's bytes; "port", the Remote Pairing service's port, when crate
+///        file's bytes; "port", the Remote Pairing service's port, when iOX
 ///        has found it (otherwise StikJIT looks for it itself); for enable,
 ///        "pid", the process to attach to
 ///   out: "ok", "summary", and "log", this helper's lines (there's no channel to
@@ -28,13 +28,13 @@ import StikJIT
 ///
 /// StikJIT (MPL-2.0, Frameworks/StikJIT.xcframework, device builds only) does
 /// the work: through LocalDevVPN's tunnel it mounts the developer disk image
-/// when needed, attaches, and runs legacy.js, which authorizes the region crate
-/// asks for with `brk #0x69` and detaches. So the reply comes once crate has
+/// when needed, attaches, and runs legacy.js, which authorizes the region iOX
+/// asks for with `brk #0x69` and detaches. So the reply comes once iOX has
 /// its code region, or with what went wrong.
 @objc(CrateJITHelper)
 final class CrateJITHelper: NSObject, NSExtensionRequestHandling {
     /// StikJIT's calls block and must run in order, one at a time.
-    private static let queue = DispatchQueue(label: "com.amendez.crate.jithelper")
+    private static let queue = DispatchQueue(label: "com.omarasiri1.iOX.jithelper")
 
     func beginRequest(with context: NSExtensionContext) {
         let request = (context.inputItems.first as? NSExtensionItem)?.userInfo ?? [:]
@@ -105,14 +105,14 @@ final class CrateJITHelper: NSObject, NSExtensionRequestHandling {
     }
 
     #if canImport(StikJIT)
-    /// LocalDevVPN's address with the port crate found, which crate, in front
+    /// LocalDevVPN's address with the port iOX found, which iOX, in front
     /// with Local Network access, can look up where this extension may not.
     /// Without one, StikJIT's own: it looks, and falls back to 49152.
     private static func configuration(_ request: [AnyHashable: Any], log: (String) -> Void) -> StikJIT.Configuration {
         guard let port = request["port"] as? Int, let rsdPort = UInt16(exactly: port), rsdPort > 0 else {
             return .default
         }
-        log("Remote Pairing port \(rsdPort), from crate")
+        log("Remote Pairing port \(rsdPort), from iOX")
         return StikJIT.Configuration(rsdPort: rsdPort, automaticallyDiscoverRSDPort: false)
     }
 

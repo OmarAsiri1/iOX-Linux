@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* The executable memory crate's translator writes code into, claimed once per
+/* The executable memory iOX's translator writes code into, claimed once per
    launch. See JIT.swift for when it is claimed and why only once. */
 
 /* This process's code-signing flags (CS_DEBUGGED, CS_GET_TASK_ALLOW, ...).

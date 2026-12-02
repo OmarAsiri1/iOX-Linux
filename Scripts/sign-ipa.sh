@@ -103,6 +103,9 @@ entitlements_for() {
 }
 
 ditto -x -k "$IPA" "$WORK/ipa"
+# Clean metadata files before signing as well, so an IPA produced by an older
+# build (or copied through Finder) cannot retain a fake `._*.appex` entry.
+find "$WORK/ipa" -type f \( -name '._*' -o -name '.DS_Store' \) -delete
 APP="$(echo "$WORK"/ipa/Payload/*.app)"
 HELPER="$(find "$APP/PlugIns" -maxdepth 1 -type d -name '*.appex' -print -quit 2>/dev/null)"
 [ -n "$HELPER" ] && [ -d "$HELPER" ] || {

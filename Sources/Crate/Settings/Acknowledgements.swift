@@ -4,19 +4,19 @@
 
 import SwiftUI
 
-/// One license text and who it covers: crate itself, or the components of
+/// One license text and who it covers: iOX itself, or the components of
 /// THIRD_PARTY_NOTICES.md that share it word for word.
 struct Acknowledgement: Identifiable {
     let id: Int
     let names: [String]
     let text: String
 
-    /// crate's own license, then every text from the notices, both bundled
+    /// iOX's own license, then every text from the notices, both bundled
     /// with the app (Scripts/third-party-notices.py writes the notices).
     static let all: [Acknowledgement] = {
         var entries: [Acknowledgement] = []
         if let license = bundled("LICENSE", ext: nil) {
-            entries.append(Acknowledgement(id: 0, names: ["crate (MPL-2.0)"], text: license))
+            entries.append(Acknowledgement(id: 0, names: ["iOX (MPL-2.0)"], text: license))
         }
         guard let notices = bundled("THIRD_PARTY_NOTICES", ext: "md"),
               let start = notices.range(of: "\n## License texts\n") else { return entries }
@@ -50,7 +50,7 @@ struct Acknowledgement: Identifiable {
     }
 }
 
-/// Settings > Acknowledgements: the licenses of crate and of everything it
+/// Settings > Acknowledgements: the licenses of iOX and of everything it
 /// carries from other projects.
 struct AcknowledgementsScreen: View {
     @State private var search = ""
@@ -75,7 +75,7 @@ struct AcknowledgementsScreen: View {
                 }
             } footer: {
                 if search.isEmpty {
-                    Text("crate is MPL-2.0. It carries code from these projects, each under its own license.")
+                    Text("iOX is MPL-2.0. It carries code from these projects, each under its own license.")
                 }
             }
         }

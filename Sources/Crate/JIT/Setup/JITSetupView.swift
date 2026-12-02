@@ -52,7 +52,7 @@ struct JITSetupView: View {
             }
             .task { await setup.checkTunnel() }
             .onChange(of: scenePhase) {
-                AppLog.write("jit: setup: crate is \(scenePhase == .active ? "in front" : scenePhase == .background ? "in the background" : "inactive")")
+                AppLog.write("jit: setup: iOX is \(scenePhase == .active ? "in front" : scenePhase == .background ? "in the background" : "inactive")")
                 // Back from LocalDevVPN or Settings.
                 if scenePhase == .active {
                     setup.returnedToFront()
@@ -101,7 +101,7 @@ struct JITSetupView: View {
                                     titleVisibility: .visible) {
                     Button("Forget Pairing", role: .destructive) { setup.forgetPairing() }
                 } message: {
-                    Text("Built-in StikJIT can't turn JIT on until crate is paired again. StikDebug doesn't use this pairing.")
+                    Text("Built-in StikJIT can't turn JIT on until iOX is paired again. StikDebug doesn't use this pairing.")
                 }
             }
             if let importError = setup.importError {
@@ -145,10 +145,10 @@ struct JITSetupView: View {
         case .showing(let code, true):
             return "Settings is asking for the code. Type \(PairingCodePictureInPicture.spaced(code)) there, then come back."
         case .showing:
-            return "In Settings, go to Privacy & Security, then Developer Mode, tap Pair with crate, and type this code. It stays on screen over Settings."
+            return "In Settings, go to Privacy & Security, then Developer Mode, tap Pair with iOX, and type this code. It stays on screen over Settings."
         default:
             return setup.canPairOnDevice
-                ? "crate pairs with this iPhone itself, so no computer is needed. A pairing file from StikDebug, idevice_pair or iloader works too."
+                ? "iOX pairs with this iPhone itself, so no computer is needed. A pairing file from StikDebug, idevice_pair or iloader works too."
                 : "Pairing on the iPhone needs iOS 27. Make a pairing file on a computer with idevice_pair or iloader, then pick it here."
         }
     }
@@ -172,8 +172,8 @@ struct JITSetupView: View {
             Text("2. Connect")
         } footer: {
             Text(setup.tunnel == .localNetworkDenied
-                 ? "crate needs Local Network access to reach LocalDevVPN. Turn it on in Settings > Privacy & Security > Local Network."
-                 : "LocalDevVPN, free on the App Store, lets crate reach this iPhone's own debugging service. Without Wi-Fi, turn on cellular data, connect it, then turn on Airplane Mode.")
+                 ? "iOX needs Local Network access to reach LocalDevVPN. Turn it on in Settings > Privacy & Security > Local Network."
+                 : "LocalDevVPN, free on the App Store, lets iOX reach this iPhone's own debugging service. Without Wi-Fi, turn on cellular data, connect it, then turn on Airplane Mode.")
         }
     }
 

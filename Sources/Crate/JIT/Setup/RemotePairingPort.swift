@@ -8,7 +8,7 @@ import Foundation
 /// The ports the iPhone's Remote Pairing service may be listening on, as
 /// Bonjour has them (`_remotepairing._tcp`). StikJIT connects to that service
 /// through LocalDevVPN's tunnel. It's usually on 49152, but iOS picks the port,
-/// so it's looked up rather than assumed. crate does the looking, in front with
+/// so it's looked up rather than assumed. iOX does the looking, in front with
 /// Local Network access, since its helper extension may not get answers.
 ///
 /// Other iPhones and iPads on the same network may advertise the service too,
@@ -31,7 +31,7 @@ enum RemotePairingPort {
     /// One lookup: a browse for the service, and a resolve of each instance
     /// found, all on one queue, until the time is up.
     private final class Lookup: @unchecked Sendable {
-        private let queue = DispatchQueue(label: "com.amendez.crate.remote-pairing-port")
+        private let queue = DispatchQueue(label: "com.omarasiri1.iOX.remote-pairing-port")
         private let timeout: TimeInterval
         private let done: ([UInt16]) -> Void
         private var browse: DNSServiceRef?

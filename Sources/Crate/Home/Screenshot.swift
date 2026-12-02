@@ -6,7 +6,7 @@ import Photos
 import SwiftUI
 import UIKit
 
-/// A picture of a VM's screen as crate holds it: the guest's own pixels at its
+/// A picture of a VM's screen as iOX holds it: the guest's own pixels at its
 /// own size, without the letterboxing around it or the toolbar.
 struct Screenshot: Identifiable {
     let id = UUID()
@@ -30,7 +30,7 @@ struct Screenshot: Identifiable {
         }.value
     }
 
-    /// Adds it to Photos, which asks the first time. Add-only: crate never
+    /// Adds it to Photos, which asks the first time. Add-only: iOX never
     /// sees what else is there.
     func saveToPhotos() async -> Bool {
         let access = await PHPhotoLibrary.requestAuthorization(for: .addOnly)

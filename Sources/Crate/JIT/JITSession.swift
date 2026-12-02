@@ -5,17 +5,17 @@
 import Foundation
 import Observation
 
-/// Whether this launch of crate has JIT, and the code region it claimed.
+/// Whether this launch of iOX has JIT, and the code region it claimed.
 ///
 /// JIT on iOS is a property of the process, not a setting: it is on when a
-/// debugger has attached to crate, which sets `CS_DEBUGGED` and relaxes iOS's
+/// debugger has attached to iOX, which sets `CS_DEBUGGED` and relaxes iOS's
 /// rule against writing code and then running it. Only builds signed for
-/// development can be attached to (`get-task-allow`), which is why crate can't
+/// development can be attached to (`get-task-allow`), which is why iOX can't
 /// come from the App Store. The flag dies with the process, so every launch
 /// starts without it until something attaches again.
 ///
 /// Since iOS 26 attaching isn't enough: the pages code runs from must also be
-/// authorized by the debugger. crate asks once per launch, for the size chosen
+/// authorized by the debugger. iOX asks once per launch, for the size chosen
 /// in Settings, by stopping on `brk #0x69` (the convention StikDebug's
 /// legacy.js answers, as does the built-in enabler), and keeps that region
 /// until it quits. A later VM gets the same region.
@@ -53,9 +53,9 @@ final class JITSession {
         if let enablerError { return enablerError }
         switch state {
         case .off(.debuggerLeft):
-            return "A debugger turned JIT on but left without authorizing crate's code region. If it was StikDebug, choose the legacy.js script for crate in StikDebug."
+            return "A debugger turned JIT on but left without authorizing iOX's code region. If it was StikDebug, choose the legacy.js script for iOX in StikDebug."
         case .off(.notEligible):
-            return "This copy of crate can't use JIT: it wasn't signed for development, so nothing can attach to it."
+            return "This copy of iOX can't use JIT: it wasn't signed for development, so nothing can attach to it."
         case .failed(let message):
             return message
         case .checking, .on, .off(.noDebugger):
@@ -69,10 +69,10 @@ final class JITSession {
     /// What the built-in helper said stopped it, while turning on.
     var helperFailure: String?
     /// Turning on stopped because LocalDevVPN wasn't connected: it's tried
-    /// again when crate is next in front (`cameToFront()`).
+    /// again when iOX is next in front (`cameToFront()`).
     var waitingForVPN = false
-    /// How many times crate has come to the front, so a check of the tunnel
-    /// can tell if crate came back from LocalDevVPN while it ran.
+    /// How many times iOX has come to the front, so a check of the tunnel
+    /// can tell if iOX came back from LocalDevVPN while it ran.
     var cameToFrontCount = 0
     /// Built-in StikJIT isn't set up yet: shows the Set Up JIT sheet.
     var showingSetup = false
@@ -84,7 +84,7 @@ final class JITSession {
         isPaired = PairingFile.exists
     }
 
-    /// Checks at launch: when a debugger is already attached (crate was
+    /// Checks at launch: when a debugger is already attached (iOX was
     /// started from one), claims the region in the background.
     func start() {
         Task { await check() }
@@ -143,7 +143,7 @@ final class JITSession {
         if defaults.bool(forKey: claimingKey) {
             defaults.set(false, forKey: claimingKey)
             AppLog.write("jit: the last launch died claiming its code region; not trying again")
-            return (.failed("crate closed while claiming its code region last time, so this launch skipped it. Turn JIT on again to retry."), nil)
+            return (.failed("iOX closed while claiming its code region last time, so this launch skipped it. Turn JIT on again to retry."), nil)
         }
         defaults.set(true, forKey: claimingKey)
         defaults.synchronize()
@@ -161,7 +161,7 @@ final class JITSession {
             AppLog.write("jit: no room for \(sizeMB) MB below 64 GiB: iOS first offered "
                          + "\(String(crate_code_region_first_offer, radix: 16)), largest gap \(crate_code_region_largest_gap >> 20) MiB")
             return failure(needsAuthorization
-                ? "iOS wouldn't map \(sizeMB) MB for code low enough for the debugger to authorize (\(errorText)). Close crate and open it again to retry."
+                ? "iOS wouldn't map \(sizeMB) MB for code low enough for the debugger to authorize (\(errorText)). Close iOX and open it again to retry."
                 : "iOS wouldn't map \(sizeMB) MB for code (\(errorText)). Try a smaller code region.")
         }
         let claimedMB = region.size >> 20
@@ -179,7 +179,7 @@ final class JITSession {
         case CRATE_REGION_OK:
             break
         case CRATE_REGION_REFUSED:
-            return failure("The debugger refused to authorize crate's code region. If it's StikDebug, choose the legacy.js script for crate.")
+            return failure("The debugger refused to authorize iOX's code region. If it's StikDebug, choose the legacy.js script for iOX.")
         case CRATE_REGION_REMAP_FAILED:
             return failure("iOS wouldn't map the code region a second time for writing.")
         default:

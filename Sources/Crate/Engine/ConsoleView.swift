@@ -39,7 +39,7 @@ struct ConsoleView: UIViewRepresentable {
     func updateUIView(_ view: TerminalView, context: Context) {
         if keyboardRequests != context.coordinator.keyboardRequests {
             context.coordinator.keyboardRequests = keyboardRequests
-            view.becomeFirstResponder()
+            _ = view.becomeFirstResponder()
         }
     }
 

@@ -7,14 +7,14 @@ import SwiftUI
 
 /// The pairing code, drawn into a video layer that Picture in Picture can float
 /// over Settings. That does two jobs: the person can read the code, and where
-/// to go, while they're in Settings, and crate keeps running in the
+/// to go, while they're in Settings, and iOX keeps running in the
 /// background, which it must, since iOS only connects once they've picked
-/// crate there.
+/// iOX there.
 ///
-/// Picture in Picture starts by itself when crate goes to the background, as
+/// Picture in Picture starts by itself when iOX goes to the background, as
 /// long as the person hasn't turned that off (Settings > General > Picture in
 /// Picture). It doesn't survive everything, though (iOS may stop it while it
-/// asks for the passcode), so crate also plays silence meanwhile, which keeps
+/// asks for the passcode), so iOX also plays silence meanwhile, which keeps
 /// it running either way: the audio background mode is there for both.
 @MainActor
 final class PairingCodePictureInPicture: NSObject {
@@ -22,7 +22,7 @@ final class PairingCodePictureInPicture: NSObject {
     private var controller: AVPictureInPictureController?
     private var refresh: Timer?
     private var silence: AVAudioEngine?
-    private var text = (title: "Pair with crate", code: "", note: "Privacy & Security › Developer Mode")
+    private var text = (title: "Pair with iOX", code: "", note: "Privacy & Security › Developer Mode")
 
     /// The 16:9 frame size drawn, in pixels.
     private static let size = CGSize(width: 960, height: 540)
@@ -46,7 +46,7 @@ final class PairingCodePictureInPicture: NSObject {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         // Only while pairing: afterwards it would float up again on every
-        // trip out of crate.
+        // trip out of iOX.
         controller?.canStartPictureInPictureAutomaticallyFromInline = true
         playSilence()
         draw()
@@ -67,23 +67,23 @@ final class PairingCodePictureInPicture: NSObject {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
-    /// The code, with where to find "Pair with crate" until Settings has
+    /// The code, with where to find "Pair with iOX" until Settings has
     /// connected and is asking for it.
     func show(code: String, connected: Bool) {
-        text = ("Pair with crate", Self.spaced(code),
+        text = ("Pair with iOX", Self.spaced(code),
                 connected ? "Type this code in Settings" : "Privacy & Security › Developer Mode")
         draw()
     }
 
     /// How pairing ended, for whoever is still in Settings: it stays up until
-    /// crate is back in front, which then calls stop(). crate needn't keep
+    /// iOX is back in front, which then calls stop(). iOX needn't keep
     /// running for it any more, and it won't float up again by itself.
     func finish(paired: Bool) {
         silence?.stop()
         silence = nil
         controller?.canStartPictureInPictureAutomaticallyFromInline = false
-        text = paired ? ("crate", "Paired", "Return to crate to finish")
-                      : ("crate", "Not Paired", "Return to crate to try again")
+        text = paired ? ("iOX", "Paired", "Return to iOX to finish")
+                      : ("iOX", "Not Paired", "Return to iOX to try again")
         draw()
     }
 
@@ -99,7 +99,7 @@ final class PairingCodePictureInPicture: NSObject {
         controller?.startPictureInPicture()
     }
 
-    /// A quiet buffer on a loop: while it plays, iOS doesn't suspend crate.
+    /// A quiet buffer on a loop: while it plays, iOS doesn't suspend iOX.
     private func playSilence() {
         guard silence == nil else { return }
         let engine = AVAudioEngine()

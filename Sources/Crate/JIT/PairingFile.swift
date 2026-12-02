@@ -6,7 +6,7 @@ import Foundation
 
 /// The device's pairing file, which Built-in StikJIT needs to reach the
 /// iPhone's own debug services through LocalDevVPN. It's made on a computer
-/// (idevice_pair, iloader) or by StikDebug, and is a credential: crate keeps it
+/// (idevice_pair, iloader) or by StikDebug, and is a credential: iOX keeps it
 /// in Documents/StikJIT/pairingFile.plist, the place StikJIT's integration
 /// guide names, so idevice_pair and Finder can put it there too, and never logs it.
 enum PairingFile {
@@ -26,7 +26,7 @@ enum PairingFile {
 
         var errorDescription: String? {
             switch self {
-            case .unreadable: "crate couldn't read that file."
+            case .unreadable: "iOX couldn't read that file."
             case .notAPairingFile: "That isn't a pairing file. It should be a property list, usually named pairingFile.plist or ending in .mobiledevicepairing."
             }
         }
@@ -39,8 +39,8 @@ enum PairingFile {
         AppLog.write("jit: paired this iPhone (\(data.count)-byte record)")
     }
 
-    /// Deletes crate's copy. iOS keeps its side of a pairing made on this
-    /// iPhone (it lists none for crate to remove), but without this copy crate
+    /// Deletes iOX's copy. iOS keeps its side of a pairing made on this
+    /// iPhone (it lists none for iOX to remove), but without this copy iOX
     /// can't use it.
     static func forget() {
         try? FileManager.default.removeItem(at: url)

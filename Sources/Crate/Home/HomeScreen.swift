@@ -15,6 +15,9 @@ struct HomeScreen: View {
 
     @State private var deleting: Machine?
     @State private var editing: Machine?
+    @State private var importing = false
+    @State private var exportedURL: URL?
+    @State private var fileError: String?
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Each card's height, fixed while scrolling (see fixCardHeight).
     @State private var cardHeight: CGFloat?
@@ -38,7 +41,15 @@ struct HomeScreen: View {
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Install a VM", systemImage: "plus", action: onInstall)
+                    Menu {
+                        Button("Import .iox VM", systemImage: "square.and.arrow.down") {
+                            importing = true
+                        }
+                        Button("Install a VM", systemImage: "plus", action: onInstall)
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("Add VM")
                 }
             }
             .confirmationDialog(
@@ -58,6 +69,49 @@ struct HomeScreen: View {
             .sheet(item: $editing) { machine in
                 MachineSettingsSheet(machine: machine)
             }
+            .sheet(isPresented: Binding(get: { exportedURL != nil }, set: { if !$0 { exportedURL = nil } })) {
+                if let exportedURL {
+                    ShareSheet(items: [exportedURL])
+                        .presentationDetents([.medium, .large])
+                }
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.iox], allowsMultipleSelection: false) { result in
+                guard case .success(let urls) = result, let url = urls.first else { return }
+                importVM(from: url)
+            }
+            .alert("VM file error", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) {
+                Button("OK") { fileError = nil }
+            } message: {
+                Text(fileError ?? "Unknown error")
+            }
+        }
+    }
+
+    private func exportVM(_ machine: Machine) {
+        Task {
+            do {
+                let url = try await Task.detached(priority: .utility) {
+                    try VMArchive.export(machine: machine)
+                }.value
+                exportedURL = url
+            } catch {
+                fileError = error.localizedDescription
+            }
+        }
+    }
+
+    private func importVM(from url: URL) {
+        let secured = url.startAccessingSecurityScopedResource()
+        Task {
+            defer { if secured { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let machine = try await Task.detached(priority: .utility) {
+                    try VMArchive.import(from: url)
+                }.value
+                store.add(machine)
+            } catch {
+                fileError = error.localizedDescription
+            }
         }
     }
 
@@ -71,13 +125,20 @@ struct HomeScreen: View {
 
     private var cards: some View {
         ScrollView {
-            LazyVStack(spacing: 20) {
+            LazyVStack(alignment: .leading, spacing: 20) {
+                HomeHero(
+                    machineCount: store.machines.count,
+                    isRunning: runner.isRunning,
+                    onInstall: onInstall
+                )
+
                 ForEach(store.machines) { machine in
                     MachineCard(
                         machine: machine,
                         onStart: { onStart(machine) },
                         onEditSettings: { editing = machine },
-                        onDelete: { deleting = machine })
+                        onDelete: { deleting = machine },
+                        onExport: { exportVM(machine) })
                     // At the accessibility text sizes a card grows to fit its text.
                     .frame(height: typeSize.isAccessibilitySize ? nil : cardHeight)
                 }
@@ -92,6 +153,81 @@ struct HomeScreen: View {
         }
         .contentMargins(.horizontal, 16, for: .scrollContent)
         .contentMargins(.vertical, 12, for: .scrollContent)
+    }
+}
+
+/// A compact dashboard header keeps Home useful at a glance instead of making
+/// the first card do all of the navigation work.
+private struct HomeHero: View {
+    let machineCount: Int
+    let isRunning: Bool
+    let onInstall: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Your Linux workspace")
+                        .font(.system(.title2, design: .rounded).weight(.bold))
+                    Text(isRunning ? "A VM is running and ready when you are." : "Everything you need to run Linux, right here.")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.78))
+                }
+                Spacer(minLength: 12)
+                Image(systemName: isRunning ? "bolt.fill" : "shippingbox.fill")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 46, height: 46)
+                    .background(.white.opacity(0.16), in: Circle())
+            }
+
+            HStack(spacing: 10) {
+                HomeMetric(value: "\(machineCount)", label: machineCount == 1 ? "VM installed" : "VMs installed")
+                HomeMetric(value: isRunning ? "Live" : "Ready", label: "Current status")
+                Spacer(minLength: 0)
+                Button(action: onInstall) {
+                    Label("Add VM", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 9)
+                        .background(.white, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(20)
+        .foregroundStyle(.white)
+        .background {
+            LinearGradient(
+                colors: [Color(red: 0.18, green: 0.32, blue: 0.82), Color(red: 0.40, green: 0.16, blue: 0.67)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(.white.opacity(0.16), lineWidth: 1)
+        }
+        .shadow(color: .purple.opacity(0.18), radius: 18, y: 8)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct HomeMetric: View {
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.headline.weight(.bold))
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.72))
+        }
+        .frame(minWidth: 76, alignment: .leading)
     }
 }
 

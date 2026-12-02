@@ -4,17 +4,17 @@
 
 import UIKit
 
-/// What crate did: JIT, pairing, and the engine's own lines, kept in
-/// `Library/Caches/crate.log` (a phone's unified log can't be read from a Mac, a
+/// What iOX did: JIT, pairing, and the engine's own lines, kept in
+/// `Library/Caches/iOX.log` (a phone's unified log can't be read from a Mac, a
 /// file can) and shared by Settings > Export Logs.
 ///
 /// Each launch starts a new log and keeps the one before as
-/// `crate-previous.log`: when iOS closes crate, opening it again to export is a
+/// `iOX-previous.log`: when iOS closes iOX, opening it again to export is a
 /// new launch, and the log of the one that was closed is the one that matters.
 /// Settings > Logs can turn logging off, which deletes both.
 enum AppLog {
-    static let url = URL.cachesDirectory.appendingPathComponent("crate.log")
-    static let previousURL = URL.cachesDirectory.appendingPathComponent("crate-previous.log")
+    static let url = URL.cachesDirectory.appendingPathComponent("iOX.log")
+    static let previousURL = URL.cachesDirectory.appendingPathComponent("iOX-previous.log")
     /// The files. Held across file reads and writes.
     private static let lock = NSLock()
     private static let started = Date.now
@@ -22,7 +22,7 @@ enum AppLog {
     /// the VM's console output can ask (isOn) without waiting on the files.
     private static let enabledLock = NSLock()
     private static var enabledFlag = true
-    /// Lines written while iOS has crate prewarmed, before the log starts (see
+    /// Lines written while iOS has iOX prewarmed, before the log starts (see
     /// begin). Read and written under `lock`.
     private static var held: [String]?
 
@@ -39,11 +39,11 @@ enum AppLog {
     /// Starts this launch's log, keeping the last launch's beside it, or with
     /// logging turned off, deletes both.
     ///
-    /// iOS may prewarm crate: start it in the background before it's opened,
+    /// iOS may prewarm iOX: start it in the background before it's opened,
     /// and maybe throw it away unused. Starting the log then would push out the
     /// log being kept, which after a crash is the one that matters, for a
     /// launch nobody saw. So while prewarmed, lines are held, and the log
-    /// starts when crate first becomes active.
+    /// starts when iOX first becomes active.
     static func begin() {
         let on = isEnabledInSettings
         enabled = on
@@ -61,7 +61,7 @@ enum AppLog {
             startLog()
         }
         // The date, to match the log with iOS's own reports of the launch.
-        write("crate \(appVersion) launched \(Date.now.formatted(.iso8601)), "
+        write("iOX \(appVersion) launched \(Date.now.formatted(.iso8601)), "
               + "iOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
     }
 
@@ -99,18 +99,18 @@ enum AppLog {
         if on { write("logs: turned on \(Date.now.formatted(.iso8601))") }
     }
 
-    /// Whether crate is logging: Settings > Logs, as it was at launch or
+    /// Whether iOX is logging: Settings > Logs, as it was at launch or
     /// since. The VM's console and idevice keep their own logs only while it is.
     static var isOn: Bool { enabled }
 
-    /// The rest of what crate keeps of what happened: the copies Export Logs
+    /// The rest of what iOX keeps of what happened: the copies Export Logs
     /// made to share (LogExport), the VM's console output (ConsoleBridge) and
     /// idevice's pairing messages (OnDevicePairing).
     private static func removeOtherLogs() {
         let files = FileManager.default
         let temporary = files.temporaryDirectory
         let exported = (try? files.contentsOfDirectory(at: temporary, includingPropertiesForKeys: nil)) ?? []
-        for file in exported where file.lastPathComponent.hasPrefix("crate-") && file.pathExtension == "log" {
+        for file in exported where file.lastPathComponent.hasPrefix("iOX-") && file.pathExtension == "log" {
             try? files.removeItem(at: file)
         }
         try? files.removeItem(at: ConsoleBridge.logURL)

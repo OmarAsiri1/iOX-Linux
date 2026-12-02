@@ -5,11 +5,11 @@
 import Foundation
 import UIKit
 
-/// crate's memory in the log while a VM runs (Settings > Logs > Track Memory
-/// Use). When iOS closes crate for using too much, it gives no warning crate
+/// iOX's memory in the log while a VM runs (Settings > Logs > Track Memory
+/// Use). When iOS closes iOX for using too much, it gives no warning iOX
 /// could log: these lines, the last ones before the log stops, are what show it.
 ///
-/// Each reading is two calls into iOS about crate itself, never the guest, on a
+/// Each reading is two calls into iOS about iOX itself, never the guest, on a
 /// timer of its own, so the VM doesn't notice it.
 @MainActor
 final class MemoryLog {
@@ -46,8 +46,8 @@ final class MemoryLog {
         AppLog.write("memory: " + reading())
     }
 
-    /// "footprint 2310 MiB, available 1290 MiB": what iOS charges crate, and
-    /// how much more it lets crate have before closing it.
+    /// "footprint 2310 MiB, available 1290 MiB": what iOS charges iOX, and
+    /// how much more it lets iOX have before closing it.
     nonisolated static func reading() -> String {
         let memory = MemoryReport()
         return "footprint \(memory.footprint >> 20) MiB, "
@@ -60,7 +60,7 @@ final class MemoryLog {
         NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil
         ) { _ in
-            AppLog.write("memory: iOS warned crate memory is low; " + reading())
+            AppLog.write("memory: iOS warned iOX memory is low; " + reading())
         }
     }
 }

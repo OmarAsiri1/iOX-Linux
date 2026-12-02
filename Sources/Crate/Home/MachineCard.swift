@@ -13,6 +13,7 @@ struct MachineCard: View {
     let onStart: () -> Void
     let onEditSettings: () -> Void
     let onDelete: () -> Void
+    let onExport: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -141,6 +142,7 @@ struct MachineCard: View {
     private var moreMenu: some View {
         Menu {
             Button("Edit Settings…", systemImage: "slider.horizontal.3", action: onEditSettings)
+            Button("Export VM…", systemImage: "square.and.arrow.up", action: onExport)
             Divider()
             Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
         } label: {

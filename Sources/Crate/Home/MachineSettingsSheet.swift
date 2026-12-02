@@ -63,7 +63,7 @@ struct MachineSettingsSheet: View {
     private var memoryFooter: String {
         var text = "The most memory the VM may use. A change applies the next time the VM starts."
         if let limit = MemoryReport().limit, UInt64(current.memoryGB) << 30 > limit {
-            text += " crate can only claim \(Format.memory(limit)) on this \(UIDevice.current.localizedModel), so the VM gets less."
+            text += " iOX can only claim \(Format.memory(limit)) on this \(UIDevice.current.localizedModel), so the VM gets less."
         }
         return text
     }

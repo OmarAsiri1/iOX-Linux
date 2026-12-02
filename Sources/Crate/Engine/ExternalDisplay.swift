@@ -12,15 +12,15 @@ import UIKit
 /// its own in the display's scene, one of the external display's role
 /// (UISceneSession.Role.windowExternalDisplayNonInteractive). Up to iOS 26 iOS
 /// offers that scene to every app, which takes it with a configuration for the
-/// role in Info.plist (project.yml); crate's one scene at a time
+/// role in Info.plist (project.yml); iOX's one scene at a time
 /// (UIApplicationSupportsMultipleScenes off) doesn't stop it. From iOS 27, to
 /// an app built with its SDK, iOS offers it only while one of the app's view
 /// controllers has registered a scene accessory for it, which
 /// ExternalDisplayRegistration does while MachineScreen is up. Either way the
 /// scene comes to ExternalDisplaySceneDelegate, and the rest is the same.
 ///
-/// crate's window goes on the display while MachineScreen is up, and comes off
-/// once it's gone, when iOS mirrors again: crate's other screens are the
+/// iOX's window goes on the display while MachineScreen is up, and comes off
+/// once it's gone, when iOS mirrors again: iOX's other screens are the
 /// iPhone's. While it's on, the display shows the VM's screen, as big as fits
 /// with its shape kept, and the guest's desktop takes the display's shape and
 /// size instead of the view's (DisplayBridge.fitExternal). It's a picture only:
@@ -28,7 +28,7 @@ import UIKit
 /// copy of the picture.
 ///
 /// An iPad using the display as a second desktop (Stage Manager) can have
-/// crate's own window there instead, and the VM's screen takes that window's
+/// iOX's own window there instead, and the VM's screen takes that window's
 /// shape as it would anywhere else.
 @MainActor
 final class ExternalDisplay {
@@ -38,7 +38,7 @@ final class ExternalDisplay {
     private var bridge: DisplayBridge?
     /// The display's scene, while one is connected.
     private var scene: UIWindowScene?
-    /// crate's window on it, while there are both.
+    /// iOX's window on it, while there are both.
     private var window: UIWindow?
 
     /// MachineScreen is up, its VM's screen in `bridge`, or gone (nil).
@@ -121,7 +121,7 @@ final class ExternalScreenController: UIViewController {
         picture.contentsGravity = .resizeAspect
         picture.magnificationFilter = .linear
         view.layer.addSublayer(picture)
-        name.text = "crate"
+        name.text = "iOX"
         name.font = .preferredFont(forTextStyle: .headline)
         name.textColor = .secondaryLabel
         name.translatesAutoresizingMaskIntoConstraints = false

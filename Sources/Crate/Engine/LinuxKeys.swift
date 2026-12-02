@@ -4,7 +4,7 @@
 
 import UIKit
 
-/// Linux input event codes (linux/input-event-codes.h), which crate's virtio
+/// Linux input event codes (linux/input-event-codes.h), which iOX's virtio
 /// keyboard takes: a hardware key's HID usage turned into one, and a typed
 /// character turned into the key that types it on a US layout, with Shift
 /// when it needs it.

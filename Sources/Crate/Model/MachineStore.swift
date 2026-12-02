@@ -77,7 +77,7 @@ final class MachineStore {
     }
 
     /// Deletes VM folders no VM in the list names: what an install that was
-    /// stopped partway (crate closed or suspended) left behind.
+    /// stopped partway (iOX closed or suspended) left behind.
     private func removeStrayFiles() {
         let known = Set(machines.map(\.id.uuidString))
         let folders = (try? FileManager.default.contentsOfDirectory(at: GuestFiles.root,

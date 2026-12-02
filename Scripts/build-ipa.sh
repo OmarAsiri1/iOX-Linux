@@ -27,6 +27,10 @@ xcodebuild archive -quiet -project iOX-Linux.xcodeproj -scheme iOX -configuratio
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
 mkdir "$WORK/Payload"
 cp -R "$WORK/iOX.xcarchive/Products/Applications/iOX.app" "$WORK/Payload/"
+# Never ship macOS AppleDouble/resource-fork files in an iOS bundle.  They can
+# appear when the source tree or archive was copied from Finder and iOS treats
+# a `._*.appex` file as a second app-extension bundle during installation.
+find "$WORK/Payload" -type f \( -name '._*' -o -name '.DS_Store' \) -delete
 rm -f "$OUT"
-(cd "$WORK" && ditto -c -k --keepParent Payload "$OUT")
+(cd "$WORK" && ditto -c -k --norsrc --noextattr --noacl --keepParent Payload "$OUT")
 echo "$OUT"

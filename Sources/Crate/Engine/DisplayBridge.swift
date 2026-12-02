@@ -6,14 +6,14 @@ import CoreGraphics
 import CrateEngine
 import Foundation
 
-/// The VM's screen, between crate's GPU thread and the display view, and the
+/// The VM's screen, between iOX's GPU thread and the display view, and the
 /// view's input on its way back in.
 ///
-/// crate hands over a frame with the part that changed marked: that part is
+/// iOX hands over a frame with the part that changed marked: that part is
 /// copied into a buffer of the whole screen, and the main thread is handed a
 /// picture of it, a frame at a time however fast they come. Up to two viewers
 /// are handed the same picture: the app's own view, and an external display
-/// (ExternalDisplay). crate makes frames only while the display is active,
+/// (ExternalDisplay). iOX makes frames only while the display is active,
 /// which it is while either viewer shows it.
 final class DisplayBridge: @unchecked Sendable {
     /// Who's showing the screen.
@@ -208,7 +208,7 @@ final class DisplayBridge: @unchecked Sendable {
             offered = preferred
             return (machine, list())
         }
-        // Outside the lock, which crate's GPU thread takes to hand over frames.
+        // Outside the lock, which iOX's GPU thread takes to hand over frames.
         if let (machine, modes) = offer {
             crate_display_set_modes(machine, index, modes, modes.count)
         }
@@ -243,7 +243,7 @@ final class DisplayBridge: @unchecked Sendable {
 
     // MARK: - The viewers' side, on the main thread
 
-    /// Starts handing `viewer`'s `sink` pictures, and asks crate for frames if
+    /// Starts handing `viewer`'s `sink` pictures, and asks iOX for frames if
     /// it's the first.
     @MainActor
     func connect(_ viewer: Viewer, _ sink: @escaping @MainActor (CGImage?) -> Void) {
@@ -320,7 +320,7 @@ final class DisplayBridge: @unchecked Sendable {
         }
     }
 
-    // MARK: - crate's side, on the GPU's thread
+    // MARK: - iOX's side, on the GPU's thread
 
     private func take(_ frame: crate_frame) {
         guard let source = frame.pixels else { return }
@@ -384,13 +384,13 @@ final class DisplayBridge: @unchecked Sendable {
     }
     #endif
 
-    /// The screen so far, as a picture: a copy, so crate can keep drawing.
+    /// The screen so far, as a picture: a copy, so iOX can keep drawing.
     private func picture() -> CGImage? {
         lock.withLock {
             guard let pixels, width > 0, height > 0 else { return nil }
             let data = Data(bytes: pixels, count: width * height * 4) as CFData
             guard let provider = CGDataProvider(data: data) else { return nil }
-            // Red, green, blue, unused: as crate lays a pixel out.
+            // Red, green, blue, unused: as iOX lays a pixel out.
             return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
                            bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),

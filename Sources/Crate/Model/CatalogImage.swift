@@ -4,7 +4,7 @@
 
 import Foundation
 
-/// A system image crate can install: one entry in the catalog the images
+/// A system image iOX can install: one entry in the catalog the images
 /// repository publishes with each release (catalog.json), built and attested
 /// by its GitHub workflow.
 struct CatalogImage: Identifiable, Hashable, Decodable {
@@ -62,16 +62,16 @@ struct CatalogImage: Identifiable, Hashable, Decodable {
     }
 
     /// The VM this image becomes once installed.
-    func machine(memoryGB: Int, diskGB: Int) -> Machine {
+    func machine(memoryGB: Int, diskGB: Int, desktopOverride: String? = nil) -> Machine {
         Machine(distributionID: distributionID, version: version, codename: nil,
                 cpuCount: 4, memoryGB: memoryGB, diskGB: diskGB,
                 diskUsedGB: Double(disk.size) / 1e9,
-                desktop: desktop, display: "1280 × 800",
+                desktop: desktopOverride ?? desktop, display: "1280 × 800",
                 imageID: id, cmdline: cmdline)
     }
 }
 
-/// The images crate can install, as the latest release lists them.
+/// The images iOX can install, as the latest release lists them.
 struct Catalog: Decodable {
     let release: String
     let images: [CatalogImage]

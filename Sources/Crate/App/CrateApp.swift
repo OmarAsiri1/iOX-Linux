@@ -8,7 +8,7 @@ import SwiftUI
 struct CrateApp: App {
     @State private var store: MachineStore
     @State private var jit: JITSession
-    /// crate runs one VM per process: this is the one.
+    /// iOX runs one VM per process: this is the one.
     @State private var runner = MachineRunner()
     /// Here rather than on the Install screen, so an install carries on while
     /// another tab shows.
@@ -46,7 +46,7 @@ struct CrateApp: App {
 }
 
 /// Launch arguments for looking at one state of the UI without tapping to it,
-/// e.g. `xcrun simctl launch booted com.amendez.crate --tab=install --jit=off`.
+/// e.g. `xcrun simctl launch booted com.omarasiri1.iOX --tab=install --jit=off`.
 struct LaunchOptions {
     var tab: AppTab?
     var jit: Bool?

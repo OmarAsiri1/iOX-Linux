@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/media/icon.png" width="128" height="128" alt="crate's icon: an open wooden crate holding three app windows">
+  <img src="docs/media/icon.png" width="128" height="128" alt="iOX's icon: an open wooden iOX holding three app windows">
 </p>
 
-<h1 align="center">crate</h1>
+<h1 align="center">iOX</h1>
 
 <p align="center"><b>C</b>ompact <b>R</b>untime for <b>A</b>rm64 <b>T</b>ranslation and <b>E</b>mulation</p>
 
@@ -14,7 +14,7 @@
 
 <p align="center"><i>Ubuntu with GNOME, landscape on an iPhone Duo.</i></p>
 
-## Why crate
+## Why iOX
 
 - **A real computer in your pocket.** Not a remote desktop or a cloud VM:
   the whole operating system runs on the iPhone, works offline, and your files
@@ -22,11 +22,11 @@
 - **Real distributions.** Stock arm64 Linux with its own package manager, so
   the software you'd run on an Arm laptop or server installs as it is: a
   browser, developer tools, coding agents like Claude Code, CAD apps.
-- **Built for speed.** We built crate to be fast, from the engine up. The
-  [crate engine](https://github.com/oneamendez/crate) is written from scratch
+- **Built for speed.** We built iOX to be fast, from the engine up. The
+  [iOX engine](https://github.com/oneamendez/crate) is written from scratch
   in Rust: an arm64-to-arm64 translator that copies most guest instructions
   into host code as they are and rewrites only what touches the machine. On a
-  Mac, a benchmark pass that takes QEMU's TCG 130.5 s takes crate 24.5 s; the
+  Mac, a benchmark pass that takes QEMU's TCG 130.5 s takes iOX 24.5 s; the
   rest of the timings, the iPhone's included, are in the engine's
   [benchmarks](https://github.com/oneamendez/crate#benchmarks).
 - **GPU-accelerated.** The guest's OpenGL runs on the iPhone's GPU, through
@@ -44,10 +44,12 @@ Linux comes first. From the Install tab, each with an account of your own:
 |---|---|
 | Ubuntu 26.04 LTS | GNOME, the heaviest of them, and it runs |
 | Debian 13 | KDE Plasma or Xfce |
-| Arch Linux ARM | KDE Plasma or Xfce |
+| Arch Linux ARM | KDE Plasma, Xfce, or optional Hyprland setup |
 
-Coming soon: Omarchy with Hyprland (it runs, with bugs left to fix), custom
-Linux images of your own, and other operating systems.
+Hyprland can be selected for an Arch install. iOX starts its package setup in
+the background on first boot, installing the compositor, Waybar, terminal,
+launchers, portals, screenshots, clipboard support and fonts while the VM stays
+usable.
 
 ## Features
 
@@ -62,18 +64,21 @@ Linux images of your own, and other operating systems.
   [Known issues](#known-issues))
 - iPhone Duo layouts that follow the fold
 - The VM's serial console, a tab away from its desktop
-- JIT from crate's built-in StikJIT, or from StikDebug
+- Full-screen Linux mode with a three-finger tap for quick controls
+- Built-in split view for the Linux desktop and serial TTY together
+- Export and import of portable, versioned `.iox` VM archives
+- JIT from iOX's built-in StikJIT, or from StikDebug
 - Logs to share for bug reports, kept across a crash, with memory tracking
 
 ## Install
 
-crate needs JIT, which iOS gives only to an app a debugger has attached to, so
+iOX needs JIT, which iOS gives only to an app a debugger has attached to, so
 it can't come from the App Store. Each
-[release](https://github.com/oneamendez/crate-ios/releases) has an unsigned
+[release](https://github.com/OmarAsiri1/iOX-Linux/releases) has an unsigned
 IPA instead, which you sign with your own Apple account and install from a Mac;
-JIT is then turned on by crate's built-in StikJIT or by StikDebug (see
+JIT is then turned on by iOX's built-in StikJIT or by StikDebug (see
 [JIT](#jit)). [INSTALL.md](INSTALL.md) has the steps, and a request to paste
-into Claude Code, which does them for you. crate is developed on an iPhone Duo
+into Claude Code, which does them for you. iOX is developed on an iPhone Duo
 with iOS 27.1.
 
 ## Gallery
@@ -99,7 +104,7 @@ with iOS 27.1.
       <sub>Arch Linux ARM with KDE Plasma, its application menu open.</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/media/monitor.png" alt="Ubuntu's GNOME desktop filling an external monitor, with an iPhone Duo below it showing crate's trackpad"><br>
+      <img src="docs/media/monitor.png" alt="Ubuntu's GNOME desktop filling an external monitor, with an iPhone Duo below it showing iOX's trackpad"><br>
       <sub>An external monitor as the VM's screen: Ubuntu fills the monitor, and the iPhone Duo becomes its trackpad.</sub>
     </td>
   </tr>
@@ -108,7 +113,7 @@ with iOS 27.1.
 ## Roadmap
 
 Speed comes first. Every VM runs on the
-[crate engine](https://github.com/oneamendez/crate), so the engine's speed is
+[iOX engine](https://github.com/oneamendez/crate), so the engine's speed is
 the whole app's speed, and that's where help counts most: contributions to the
 engine go to its repository.
 
@@ -126,41 +131,43 @@ engine go to its repository.
 
 ## The app
 
-An iOS app that runs Linux VMs on the crate engine: JIT, installing a VM,
+An iOS app that runs Linux VMs on the iOX engine: JIT, installing a VM,
 and booting it to its desktop. A few UI stand-ins remain (search the code for
 `STUB`, `SAMPLE DATA` and `PLACEHOLDER`).
 
 Three tabs:
 
 - **Home**: the installed VMs, one large card each, with the screen each was
-  showing when last stopped (`preview.jpg` in its folder) and Start. A card's
-  menu has the VM's settings (on iPhone Duo) and Delete.
+  showing when last stopped (`preview.jpg` in its folder) and Start. The Home
+  dashboard shows VM status, and a card's menu has settings, Export VM, and
+  Delete.
 - **Install Vms**: the images the catalog lists, a memory limit, and Install,
-  which asks for the account to make in the VM.
+  which asks for the account to make in the VM. Arch images can optionally
+  prepare Hyprland in the background on first boot.
 - **Settings**: JIT, memory, logs, and Acknowledgements: the licenses of
-  crate and of everything it carries.
+  iOX and of everything it carries.
 
 ## JIT
 
-crate claims its code region at launch, or once a debugger arrives: mapped
+iOX claims its code region at launch, or once a debugger arrives: mapped
 executable, authorized by the debugger on `brk #0x69` (StikDebug's legacy.js
 convention), then mapped again for writing, and test-run. Two ways to get the
 debugger, picked in Settings:
 
-- **StikDebug**: crate opens `stikdebug://enable-jit` with its pid and
+- **StikDebug**: iOX opens `stikdebug://enable-jit` with its pid and
   legacy.js; StikDebug attaches and comes back.
 - **Built-in StikJIT**: a helper extension (`Sources/JITHelper`) runs
   [StikJIT](https://github.com/StikDebug/StikJIT) (MPL-2.0) through
-  LocalDevVPN's tunnel. Set Up JIT pairs the iPhone with crate itself on iOS 27
+  LocalDevVPN's tunnel. Set Up JIT pairs the iPhone with iOX itself on iOS 27
   (or takes a pairing file), with [idevice](https://github.com/jkcoxson/idevice)
   (MIT), built from source with one patch (`Scripts/patches`).
 
-Each launch logs its JIT steps to `Library/Caches/crate.log`, and pairing's
+Each launch logs its JIT steps to `Library/Caches/iOX.log`, and pairing's
 messages to `Library/Caches/idevice.log`.
 
 ## The engine
 
-[crate](https://github.com/oneamendez/crate) runs the VM in this process, on the
+[iOX](https://github.com/oneamendez/crate) runs the VM in this process, on the
 code region JIT claimed. The VM screen switches between its display (a virtio
 GPU, frames handed straight to the app, touch and keys as a virtio tablet and
 keyboard) and its serial console in a terminal
@@ -182,10 +189,10 @@ KDE Plasma or Xfce, and Arch Linux ARM with KDE Plasma or Xfce. Each release has
 listing every image's kernel, initrd and disk (xz, in parts under 2 GiB) with
 their SHA-256s, its kernel command line, and its cloud-init vendor-data.
 
-Install reads the latest catalog, downloads an image (crate must stay open
+Install reads the latest catalog, downloads an image (iOX must stay open
 meanwhile), checks every file, unpacks the disk through Apple's xz decoder as
 its parts arrive (sparsely: empty space takes no room) and grows it to 32 GB.
-The account comes from a seed disk crate writes beside it (`seed.img`, FAT,
+The account comes from a seed disk iOX writes beside it (`seed.img`, FAT,
 labelled CIDATA): cloud-init's NoCloud user-data with the user, a SHA-512
 crypt of the password, the hostname and time zone, plus the image's
 vendor-data (its desktop's autologin). The seed stays attached read-only, so
@@ -194,15 +201,24 @@ cloud-init sets the VM up once. A VM's files are in
 
 A VM can still be put on the iPhone by hand: copy `vmlinuz`, `initrd.img` and
 `disk.img` into its folder with `devicectl device copy to ... --user mobile`
-(without it crate can't write to the disk; never add
+(without it iOX can't write to the disk; never add
 `--remove-existing-content`, which empties the app's whole container). It
 boots with aTerm's command line.
+
+### Portable VM archives
+
+Home → VM menu → **Export VM** creates a `.iox` file containing the machine
+settings and its boot files, disk, seed disk, and preview. The archive is
+streamed instead of loaded into memory, so large disks remain practical to
+move. On another compatible iOX version, choose **Add VM → Import .iox VM**
+or open the file from Files. The format is versioned; incompatible archives are
+rejected without changing the installed VMs.
 
 Debug builds can be driven from a Mac the same way: while a VM runs, an empty
 `Library/Caches/debug/screen` gets its display saved as `screen.png` there,
 `debug/command.txt` is typed into its console, and `debug/size.txt` ("WxH" in
 points) resizes its desktop as rotating or folding the iPhone would. Launched with
-`CRATE_GL_DEBUG=1` (`devicectl device process launch -e`), crate logs ANGLE's
+`CRATE_GL_DEBUG=1` (`devicectl device process launch -e`), iOX logs ANGLE's
 own GL messages; with `CRATE_LOG=debug`, its debug lines.
 
 ## Build
@@ -212,18 +228,18 @@ pinned to a release and checked against its SHA-256:
 
     ./Scripts/fetch-frameworks.sh  # idevice, libslirp and GLib, the GPU stack
     ./Scripts/fetch-stikjit.sh     # StikJIT 2.0.1
-    ./Scripts/fetch-crate.sh       # crate v0.1.1
+    ./Scripts/fetch-crate.sh       # iOX v0.1.1
     xcodegen generate
-    open Crate.xcodeproj
+    open iOX-Linux.xcodeproj
 
 or for the Simulator:
 
-    xcodebuild -project Crate.xcodeproj -scheme Crate \
+    xcodebuild -project iOX.xcodeproj -scheme iOX \
         -destination 'generic/platform=iOS Simulator' -derivedDataPath build build
 
 Launch arguments show one state without tapping to it:
 
-    xcrun simctl launch booted com.amendez.crate --tab=install --jit=on
+    xcrun simctl launch booted com.omarasiri1.iOX --tab=install --jit=on
     # --tab=home|install|settings  --jit=on|off  --empty  --samples
     # --rail: the open Duo's tab column, on any device
 
@@ -231,11 +247,11 @@ With `--jit=on` the Simulator has no code region, so starting a VM pretends: its
 screenshot becomes the display, and the console shows a login prompt that
 echoes typing.
 
-`VERIFY_ATTESTATION=1` makes the crate and frameworks fetches also check, with
-gh, that each release's own workflow built it. To change crate and the app at
-once, build crate from a checkout instead of fetching it:
+`VERIFY_ATTESTATION=1` makes the iOX and frameworks fetches also check, with
+gh, that each release's own workflow built it. To change iOX and the app at
+once, build iOX from a checkout instead of fetching it:
 
-    ./Scripts/build-crate.sh       # crate from ~/Repos/crate (CRATE_DIR); needs Rust
+    ./Scripts/build-crate.sh       # iOX from ~/Repos/iOX (CRATE_DIR); needs Rust
 
 The frameworks release is these scripts' output; build them to change one, and
 publish a new release with `./Scripts/release-frameworks.sh TAG`, then pin the
@@ -260,16 +276,16 @@ by hand it's a workflow artifact, and a version tag (`vX.Y`) makes it a release.
 signs it with your own certificate and profiles under your bundle ID, as
 [INSTALL.md](INSTALL.md) describes, and can install it:
 
-    BUNDLE_ID=com.you.crate ./Scripts/sign-ipa.sh crate-unsigned.ipa                # crate-signed.ipa beside it
-    BUNDLE_ID=com.you.crate ./Scripts/sign-ipa.sh crate-unsigned.ipa --install UDID
+    BUNDLE_ID=com.you.iOX ./Scripts/sign-ipa.sh iOX-unsigned.ipa                # iOX-signed.ipa beside it
+    BUNDLE_ID=com.you.iOX ./Scripts/sign-ipa.sh iOX-unsigned.ipa --install UDID
 
 Both bundles get `get-task-allow`, which turning JIT on needs, and the app the
 two memory entitlements when its profile grants them. Unset, `BUNDLE_ID` is
-this project's own, `com.amendez.crate`.
+this project's own, `com.omarasiri1.iOX`.
 
 ## Known issues
 
-- **A guest can't update its own kernel.** crate boots a VM's kernel and
+- **A guest can't update its own kernel.** iOX boots a VM's kernel and
   initrd from outside its disk, so the images hold their kernel packages at
   the version they shipped with. A kernel the guest installs anyway is never
   booted, and an upgrade can remove the modules the booted kernel needs.
@@ -280,11 +296,15 @@ this project's own, `com.amendez.crate`.
   an external monitor, open Settings → Displays inside the VM and pick a
   resolution with the monitor's aspect ratio, such as 1920 × 1080 for a 16:9
   monitor.
+- **Hyprland setup is first-boot work.** The Arch option downloads packages in
+  the background and writes progress to `/var/log/crate-hyprland-install.log`.
+  It needs network access inside the VM; the base Arch desktop remains
+  available while it runs.
 
 ## License
 
-crate's own code is [MPL-2.0](LICENSE), like the
-[crate engine](https://github.com/oneamendez/crate): changes to crate's files
+iOX's own code is [MPL-2.0](LICENSE), like the
+[iOX engine](https://github.com/oneamendez/crate): changes to iOX's files
 stay open, and it can be combined with code under other licenses. What the app
 carries from other projects keeps its own license:
 [StikJIT](https://github.com/StikDebug/StikJIT) (MPL-2.0),

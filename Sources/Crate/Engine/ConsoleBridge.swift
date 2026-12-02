@@ -5,14 +5,14 @@
 import CrateEngine
 import Foundation
 
-/// The VM's serial console, between crate's threads and the screen.
+/// The VM's serial console, between iOX's threads and the screen.
 ///
 /// Output comes from the guest's CPU threads, a byte or a few at a time, and
 /// must not wait on the screen: it's queued, and handed to the view on the main
 /// thread in batches. Everything this boot printed is kept, up to a limit, so a
 /// view that opens later starts with the boot so far. Input goes the other way:
 /// the UART takes only a few bytes at a time, so what it refuses waits until
-/// crate says it has room again.
+/// iOX says it has room again.
 ///
 /// The output also goes to Library/Caches/console.log, a boot's worth, so a
 /// boot can be read from a Mac (devicectl copies files; it can't show a screen).
@@ -35,7 +35,7 @@ final class ConsoleBridge: @unchecked Sendable {
     private static let keep = 1 << 20
 
     static let logURL = URL.cachesDirectory.appendingPathComponent("console.log")
-    private let logQueue = DispatchQueue(label: "com.amendez.crate.console-log", qos: .utility)
+    private let logQueue = DispatchQueue(label: "com.omarasiri1.iOX.console-log", qos: .utility)
     private var logPending: [UInt8] = []
     private var logScheduled = false
     private var logged = 0
@@ -126,7 +126,7 @@ final class ConsoleBridge: @unchecked Sendable {
     }
     #endif
 
-    // MARK: - crate's side, on the guest's threads
+    // MARK: - iOX's side, on the guest's threads
 
     private func output(_ bytes: UnsafeBufferPointer<UInt8>) {
         lock.withLock {
@@ -153,7 +153,7 @@ final class ConsoleBridge: @unchecked Sendable {
         lock.withLock { writeTyped() }
     }
 
-    /// Offers what's typed and unsent; crate takes what fits. Under `lock`.
+    /// Offers what's typed and unsent; iOX takes what fits. Under `lock`.
     private func writeTyped() {
         guard let machine, !typed.isEmpty else { return }
         let taken = typed.withUnsafeBufferPointer { crate_console_write(machine, index, $0.baseAddress, $0.count) }

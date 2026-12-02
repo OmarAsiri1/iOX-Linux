@@ -1,6 +1,6 @@
-name: Crate
+name: iOX-Linux
 options:
-  bundleIdPrefix: com.amendez
+  bundleIdPrefix: com.omarasiri1
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -15,7 +15,7 @@ packages:
     exactVersion: 1.18.0
 
 targets:
-  Crate:
+  iOX:
     type: application
     platform: iOS
     sources:
@@ -32,7 +32,7 @@ targets:
     info:
       path: Resources/Info.plist
       properties:
-        CFBundleDisplayName: crate
+        CFBundleDisplayName: iOX
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         # The system's grouped background, as Home's, so launch doesn't flash
@@ -60,9 +60,9 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         # The JIT helper finds the iPhone's Remote Pairing service over Bonjour
         # when LocalDevVPN's usual address doesn't answer.
-        NSLocalNetworkUsageDescription: crate looks for this iPhone's Remote Pairing service to turn on JIT.
+        NSLocalNetworkUsageDescription: iOX looks for this iPhone's Remote Pairing service to turn on JIT.
         # Screenshots of a VM's screen go into Photos; crate adds, never reads.
-        NSPhotoLibraryAddUsageDescription: crate saves screenshots of your VMs to Photos.
+        NSPhotoLibraryAddUsageDescription: iOX saves screenshots of your VMs to Photos.
         # ...and pairs this iPhone with crate by advertising as a computer.
         NSBonjourServices:
           - _remotepairing._tcp
@@ -70,17 +70,32 @@ targets:
         LSApplicationQueriesSchemes:
           - stikdebug
           - localdevvpn
-        # LocalDevVPN comes back to crate:// once it has connected.
+        # LocalDevVPN comes back to iox:// once it has connected.
         CFBundleURLTypes:
-          - CFBundleURLName: com.amendez.crate
+          - CFBundleURLName: com.omarasiri1.iOX
             CFBundleURLSchemes:
-              - crate
+              - iox
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.omarasiri1.iox.vm-archive
+            UTTypeDescription: iOX virtual machine archive
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - iox
+              public.mime-type:
+                - application/vnd.iox.vm
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: iOX VM archive
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - com.omarasiri1.iox.vm-archive
         # Picture in Picture, which floats the pairing code over Settings and
         # keeps crate running while the person types it there.
         UIBackgroundModes:
           - audio
     dependencies:
-      - target: CrateJITHelper
+      - target: iOXJITHelper
       # idevice, built from source by Scripts/build-idevice.sh: pairing on the iPhone.
       - framework: Frameworks/IDevice.xcframework
         embed: false
@@ -122,18 +137,17 @@ targets:
     entitlements:
       path: Resources/Crate.entitlements
       properties:
-        # A VM's RAM lives inside this process, so Crate wants far more than the
+        # A VM's RAM lives inside this process, so iOX wants far more than the
         # default jetsam allowance. Settings > Memory reports what it got.
         com.apple.developer.kernel.increased-memory-limit: true
-        com.apple.developer.kernel.extended-virtual-addressing: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.amendez.crate
+        PRODUCT_BUNDLE_IDENTIFIER: com.omarasiri1.iOX
         DEVELOPMENT_TEAM: L29MY952CB
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY[sdk=iphoneos*]: Apple Development
-        MARKETING_VERSION: "0.1.5"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # The code region is claimed in C (a `brk` with arguments in x0 and x1).
@@ -149,10 +163,10 @@ targets:
         # idevice is built for Apple silicon Simulators only.
         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
 
-  # Built-in StikJIT: the second process that attaches a debugger to crate (see
+  # Built-in StikJIT: the second process that attaches a debugger to iOX (see
   # CrateJITHelper.swift). StikJIT has no Simulator slice, so it's linked and
   # embedded in device builds only, and the helper compiles without it there.
-  CrateJITHelper:
+  iOXJITHelper:
     type: app-extension
     platform: iOS
     sources:
@@ -160,12 +174,12 @@ targets:
     info:
       path: Resources/JITHelper-Info.plist
       properties:
-        CFBundleDisplayName: crate JIT helper
+        CFBundleDisplayName: iOX JIT helper
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           # Apple's AR viewer point, with a rule nothing matches: no app or
-          # share sheet ever offers it, and crate starts it by bundle ID.
+          # share sheet ever offers it, and iOX starts it by bundle ID.
           NSExtensionPointIdentifier: com.apple.ar.viewer
           NSExtensionPrincipalClass: CrateJITHelper
           NSExtensionAttributes:
@@ -190,12 +204,12 @@ targets:
             codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --timestamp=none "$DEST/StikJIT.framework"
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.amendez.crate.jithelper
+        PRODUCT_BUNDLE_IDENTIFIER: com.omarasiri1.iOX.jithelper
         DEVELOPMENT_TEAM: L29MY952CB
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY[sdk=iphoneos*]: Apple Development
-        MARKETING_VERSION: "0.1.5"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         APPLICATION_EXTENSION_API_ONLY: YES

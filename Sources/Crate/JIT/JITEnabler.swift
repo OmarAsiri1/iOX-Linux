@@ -4,11 +4,11 @@
 
 import UIKit
 
-/// Turning JIT on: getting a debugger to attach to crate while it runs.
+/// Turning JIT on: getting a debugger to attach to iOX while it runs.
 extension JITSession {
     /// Asks `method` to attach, waits for the debugger to arrive, then claims
     /// the code region with it. Leaves `enablerError` set if it didn't work.
-    /// `interactive` is false for the attempt crate makes by itself at launch,
+    /// `interactive` is false for the attempt iOX makes by itself at launch,
     /// which doesn't open the setup sheet unasked.
     func turnOn(_ method: JITMethod, interactive: Bool = true, waitForVPN: Duration? = nil) async {
         guard !isTurningOn, !isOn else { return }
@@ -34,7 +34,7 @@ extension JITSession {
             if let helperFailure {
                 fail("Built-in StikJIT didn't work: \(helperFailure)" + Self.hint(for: helperFailure))
             } else {
-                fail("\(method.title) didn't attach to crate. Check that it's set up, then try again.")
+                fail("\(method.title) didn't attach to iOX. Check that it's set up, then try again.")
             }
             return
         }
@@ -43,8 +43,8 @@ extension JITSession {
     }
 
     /// Opens StikDebug and asks it to attach to this process with legacy.js,
-    /// the script that answers crate's `brk #0x69`. StikDebug asks the user to
-    /// confirm, attaches, and brings crate back to the front.
+    /// the script that answers iOX's `brk #0x69`. StikDebug asks the user to
+    /// confirm, attaches, and brings iOX back to the front.
     private func askStikDebug() async -> Bool {
         var url = URLComponents()
         url.scheme = "stikdebug"
@@ -62,18 +62,18 @@ extension JITSession {
         return true
     }
 
-    /// Starts crate's helper extension, which attaches with StikJIT through
+    /// Starts iOX's helper extension, which attaches with StikJIT through
     /// LocalDevVPN's tunnel and runs legacy.js. Its reply comes after it has
     /// detached, or early with what stopped it, which ends the wait.
     ///
     /// First the tunnel is checked, which also finds the port to give the
     /// helper. At launch it's given a few seconds to come up, since LocalDevVPN
     /// may still be connecting. If it isn't up, the helper isn't started (it
-    /// would only time out), and crate tries again when it's next in front:
+    /// would only time out), and iOX tries again when it's next in front:
     /// back from LocalDevVPN, say (`cameToFront()`).
     private func askBuiltIn(interactive: Bool, waitForVPN: Duration) async -> Bool {
         if getenv("LC_HOME_PATH") != nil {
-            fail("Built-in StikJIT can't run inside LiveContainer, which can't start crate's helper. Choose StikDebug.")
+            fail("Built-in StikJIT can't run inside LiveContainer, which can't start iOX's helper. Choose StikDebug.")
             return false
         }
         guard let pairing = PairingFile.read() else {
@@ -93,7 +93,7 @@ extension JITSession {
             break
         case .down:
             waitingForVPN = true
-            fail("LocalDevVPN isn't connected. Open LocalDevVPN and connect it: crate turns JIT on when you come back.")
+            fail("LocalDevVPN isn't connected. Open LocalDevVPN and connect it: iOX turns JIT on when you come back.")
             return false
         case .localNetworkDenied:
             // The helper may still get through; it says what stopped it if not.
@@ -116,7 +116,7 @@ extension JITSession {
         return true
     }
 
-    /// Polls for the debugger. crate may be in the background meanwhile; iOS
+    /// Polls for the debugger. iOX may be in the background meanwhile; iOS
     /// suspends it there, and the polling picks up when it's back in front.
     private func waitForDebugger(upTo timeout: Duration) async -> Bool {
         let clock = ContinuousClock()
@@ -151,7 +151,7 @@ extension JITSession {
         return ""
     }
 
-    /// crate is in front again. If turning JIT on stopped for want of the
+    /// iOX is in front again. If turning JIT on stopped for want of the
     /// tunnel, it tries again now: LocalDevVPN has just been connected, most
     /// likely. Not while Set Up JIT is open, which checks the tunnel itself.
     func cameToFront() {
@@ -161,7 +161,7 @@ extension JITSession {
         guard method == .builtInStikJIT else { return }
         AppLog.write("jit: back in front; trying again now LocalDevVPN may be connected")
         // As long as at launch: LocalDevVPN's tunnel can take several seconds
-        // to answer after crate is back in front.
+        // to answer after iOX is back in front.
         Task { await turnOn(method, interactive: false, waitForVPN: .seconds(8)) }
     }
 }

@@ -5,20 +5,20 @@
 import Foundation
 import IDevice
 
-/// Pairs this iPhone with crate itself, so Built-in StikJIT needs no computer
+/// Pairs this iPhone with iOX itself, so Built-in StikJIT needs no computer
 /// and no pairing file. iOS 27 lets a device start a pairing with a computer
-/// that advertises `_remotepairing-pairable-host._tcp`: crate advertises one,
-/// the person picks "Pair with crate" under Settings > Privacy & Security >
-/// Developer Mode, and types the 6-digit code crate shows. The result is a
+/// that advertises `_remotepairing-pairable-host._tcp`: iOX advertises one,
+/// the person picks "Pair with iOX" under Settings > Privacy & Security >
+/// Developer Mode, and types the 6-digit code iOX shows. The result is a
 /// RemotePairing record, kept as Built-in StikJIT's pairing file.
 ///
 /// idevice (Frameworks/IDevice.xcframework, MIT) makes the host identity and
-/// runs the pairing over a socket crate accepts; crate does the networking:
-/// a listening socket, and the Bonjour service that points iOS at it. crate
+/// runs the pairing over a socket iOX accepts; iOX does the networking:
+/// a listening socket, and the Bonjour service that points iOS at it. iOX
 /// also picks the code, so it can show it before the person leaves for
 /// Settings (Scripts/patches/idevice-pairable-host.patch; upstream draws it only
-/// once iOS has connected). iOS connects while crate is in the background
-/// behind Settings, so the caller keeps crate running meanwhile
+/// once iOS has connected). iOS connects while iOX is in the background
+/// behind Settings, so the caller keeps iOX running meanwhile
 /// (PairingCodePictureInPicture).
 final class OnDevicePairing: NSObject, @unchecked Sendable {
     enum Event: Equatable {
@@ -30,7 +30,7 @@ final class OnDevicePairing: NSObject, @unchecked Sendable {
         case failed(String)
     }
 
-    /// How long to wait for the person to get to Settings and pick crate.
+    /// How long to wait for the person to get to Settings and pick iOX.
     static let timeout: TimeInterval = 600
 
     private let onEvent: @MainActor (Event) -> Void
@@ -78,27 +78,27 @@ final class OnDevicePairing: NSObject, @unchecked Sendable {
         var serviceID: UnsafeMutablePointer<CChar>?
         var txtBytes: UnsafeMutablePointer<UInt8>?
         var txtLength: UInt = 0
-        if let message = consume(pairable_host_prepare("crate", nil, false, &host, &serviceID,
+        if let message = consume(pairable_host_prepare("iOX", nil, false, &host, &serviceID,
                                                        &txtBytes, &txtLength, nil)) {
-            return .failed("crate couldn't get ready to pair (\(message)).")
+            return .failed("iOX couldn't get ready to pair (\(message)).")
         }
         defer { pairable_host_free(host) }
-        let name = serviceID.map { String(cString: $0) } ?? "crate"
+        let name = serviceID.map { String(cString: $0) } ?? "iOX"
         idevice_string_free(serviceID)
         let code = String(format: "%06d", Int.random(in: 0..<1_000_000))
         if let message = consume(pairable_host_set_setup_code(host, code)) {
-            return .failed("crate couldn't set the pairing code (\(message)).")
+            return .failed("iOX couldn't set the pairing code (\(message)).")
         }
         let txt = txtBytes.map { Data(bytes: $0, count: Int(txtLength)) } ?? Data()
         idevice_data_free(txtBytes, txtLength)
         guard let records = Self.txtRecords(fromPlist: txt) else {
-            return .failed("crate made pairing details iOS can't read.")
+            return .failed("iOX made pairing details iOS can't read.")
         }
 
         // Where iOS connects: any address, a port the system picks.
         let (socket, port) = Self.listen()
         guard socket >= 0 else {
-            return .failed("crate couldn't open a port for pairing (\(String(cString: strerror(errno)))).")
+            return .failed("iOX couldn't open a port for pairing (\(String(cString: strerror(errno)))).")
         }
         lock.withLock { listener = socket }
         defer {
@@ -128,12 +128,12 @@ final class OnDevicePairing: NSObject, @unchecked Sendable {
             close(connection)
         }
         // Still advertised until the pairing ends (start() stops it): Settings
-        // watches the service, and calls the pairing interrupted if crate
+        // watches the service, and calls the pairing interrupted if iOX
         // disappears while it asks for the passcode.
         AppLog.write("jit: pairing: Settings opened a connection")
 
         // iOS drives the pairing from here and idevice answers. The callback
-        // comes when iOS asks for the code: crate's own, shown already.
+        // comes when iOS asks for the code: iOX's own, shown already.
         var pairingFile: OpaquePointer?
         let context = Unmanaged.passRetained(self)
         defer { context.release() }
@@ -153,7 +153,7 @@ final class OnDevicePairing: NSObject, @unchecked Sendable {
         var bytes: UnsafeMutablePointer<UInt8>?
         var length: UInt = 0
         if let message = consume(rp_pairing_file_to_bytes(pairingFile, &bytes, &length)) {
-            return .failed("crate couldn't keep the pairing (\(message)).")
+            return .failed("iOX couldn't keep the pairing (\(message)).")
         }
         let record = bytes.map { Data(bytes: $0, count: Int(length)) } ?? Data()
         idevice_data_free(bytes, length)
@@ -246,7 +246,7 @@ final class OnDevicePairing: NSObject, @unchecked Sendable {
             service.publish()
         }
         if published.wait(timeout: .now() + 10) == .timedOut {
-            return "iOS didn't start advertising crate for pairing. Allow Local Network for crate in Settings, then try again."
+            return "iOS didn't start advertising iOX for pairing. Allow Local Network for iOX in Settings, then try again."
         }
         return problem
     }
@@ -278,10 +278,10 @@ private final class PublishWatcher: NSObject, NetServiceDelegate {
 
     func netService(_ sender: NetService, didNotPublish errorDict: [String: NSNumber]) {
         let code = errorDict[NetService.errorCode]?.intValue ?? 0
-        // -72008 is "no permission": Local Network is off for crate.
+        // -72008 is "no permission": Local Network is off for iOX.
         report?(code == -72008
-                ? "crate needs Local Network access to pair. Allow it in Settings > Privacy & Security > Local Network, then try again."
-                : "iOS wouldn't advertise crate for pairing (error \(code)).")
+                ? "iOX needs Local Network access to pair. Allow it in Settings > Privacy & Security > Local Network, then try again."
+                : "iOS wouldn't advertise iOX for pairing (error \(code)).")
         report = nil
     }
 }

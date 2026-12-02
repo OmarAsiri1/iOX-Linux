@@ -5,7 +5,7 @@
 import SwiftUI
 
 /// What Built-in StikJIT needs, step by step, and the actions that get each:
-/// this iPhone paired with crate, LocalDevVPN connected, and Apple's developer
+/// this iPhone paired with iOX, LocalDevVPN connected, and Apple's developer
 /// disk image mounted. JITSetupView shows it.
 @MainActor @Observable
 final class JITSetup {
@@ -68,7 +68,7 @@ final class JITSetup {
     }
 
     /// Ends pairing. Picture in Picture, if it's up over Settings, says how it
-    /// ended until crate is back in front (`returnedToFront()`).
+    /// ended until iOX is back in front (`returnedToFront()`).
     private func finishPairing(paired: Bool? = nil) {
         host = nil
         if let paired, pictureInPicture.isActive {
@@ -96,7 +96,7 @@ final class JITSetup {
         }
         // Settings' top level. No link reaches Developer Mode itself: on iOS 27
         // every Privacy and Developer Mode path tried lands on the Apps list,
-        // further from it. crate's own page if even this one stops working.
+        // further from it. iOX's own page if even this one stops working.
         let top = URL(string: "App-prefs:")!
         UIApplication.shared.open(top) { opened in
             if !opened { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
@@ -131,7 +131,7 @@ final class JITSetup {
                 pairing = .idle
                 preparation = .idle
             } catch {
-                pairing = .failed("crate couldn't save the pairing (\(error.localizedDescription)).")
+                pairing = .failed("iOX couldn't save the pairing (\(error.localizedDescription)).")
             }
         case .failed(let message):
             finishPairing(paired: false)
@@ -160,7 +160,7 @@ final class JITSetup {
         }
     }
 
-    /// crate is in front again: closes Picture in Picture once pairing is over.
+    /// iOX is in front again: closes Picture in Picture once pairing is over.
     func returnedToFront() {
         if host == nil { pictureInPicture.stop() }
     }

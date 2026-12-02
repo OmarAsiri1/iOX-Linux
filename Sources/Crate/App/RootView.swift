@@ -35,7 +35,7 @@ struct RootView: View {
     @AppStorage(SettingsKey.jitAtLaunch) private var jitAtLaunch = true
     @AppStorage(SettingsKey.jitMethod) private var jitMethod = JITMethod.standard.rawValue
 
-    /// Crate reopens on the tab it was left on.
+    /// iOX reopens on the tab it was left on.
     @SceneStorage("tab") private var tab = AppTab.home
     @State private var running: Machine?
     @State private var didLaunch = false
@@ -52,7 +52,7 @@ struct RootView: View {
     /// The tabs go in a column on the right whenever the Duo is open in
     /// portrait, so they stay where they are when it's closed. Closed (and open
     /// in landscape) the system puts its own tab bar in that column; open in
-    /// portrait it would put it at the bottom, so Crate draws the column itself.
+    /// portrait it would put it at the bottom, so iOX draws the column itself.
     private var usesRail: Bool {
         forceRail || (fold.hasHinge && fold.verticalEdge == nil)
     }
@@ -104,7 +104,7 @@ struct RootView: View {
         if let launchTab { tab = launchTab }
     }
 
-    /// With nothing attached and "Turn on JIT when crate opens" set, JIT goes
+    /// With nothing attached and "Turn on JIT when iOX opens" set, JIT goes
     /// on at launch, once the launch's own check settles. No VM starts by
     /// itself: that's left to Start.
     private func launchSettled() {
