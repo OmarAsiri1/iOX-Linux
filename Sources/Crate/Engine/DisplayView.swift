@@ -100,7 +100,7 @@ struct DisplayView: UIViewRepresentable {
                     gesture.isEnabled = false
                     gesture.isEnabled = true
                 }
-                twoFingerTap.isEnabled = isTrackpad
+                setFingerGestureRouting()
                 // Where the mouse was is in the other way of mapping the view.
                 mouse = nil
                 CATransaction.begin()
@@ -115,10 +115,15 @@ struct DisplayView: UIViewRepresentable {
             didSet {
                 let trackpad = touchMode == .trackpad
                 if trackpad != isTrackpad { isTrackpad = trackpad }
+                setFingerGestureRouting()
             }
         }
         /// What a finger drives, so a change of mode can stop what's going on.
         private var fingerGestures: [UIGestureRecognizer] = []
+        /// The active finger in direct-touch mode. Direct touch is handled from
+        /// UIKit's touch stream so a tap cannot be swallowed by SwiftUI gesture
+        /// arbitration.
+        private weak var directTouch: UITouch?
         /// Where a finger held for a drag last was, on the trackpad.
         private var dragFrom = CGPoint.zero
         /// The trackpad's right click; only on while this is one.
@@ -141,6 +146,11 @@ struct DisplayView: UIViewRepresentable {
         init(bridge: DisplayBridge) {
             self.bridge = bridge
             super.init(frame: .zero)
+            // SwiftUI can wrap a UIViewRepresentable in a non-interactive
+            // container while overlays are being updated. Keep the actual
+            // display surface explicitly interactive so UIKit still delivers
+            // finger events to its recognizers.
+            isUserInteractionEnabled = true
             backgroundColor = .black
             picture.magnificationFilter = .linear
             layer.addSublayer(picture)
@@ -192,6 +202,11 @@ struct DisplayView: UIViewRepresentable {
                 recognizer.delegate = self
                 addGestureRecognizer(recognizer)
             }
+            for recognizer in [tap, drag, hold, scroll, twoFingerTap] {
+                recognizer.cancelsTouchesInView = false
+                recognizer.delaysTouchesBegan = false
+                recognizer.delaysTouchesEnded = false
+            }
             addInteraction(pointerInteraction)
 
             let center = NotificationCenter.default
@@ -205,6 +220,48 @@ struct DisplayView: UIViewRepresentable {
 
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError() }
+
+        private func setFingerGestureRouting() {
+            let useGestures = touchMode == .trackpad
+            for gesture in fingerGestures { gesture.isEnabled = useGestures }
+            twoFingerTap.isEnabled = useGestures
+        }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard touchMode == .direct, directTouch == nil, let touch = touches.first else {
+                super.touchesBegan(touches, with: event)
+                return
+            }
+            directTouch = touch
+            takeHardwareKeys()
+            move(to: touch.location(in: self), buttons: 1)
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard touchMode == .direct, let touch = directTouch, touches.contains(touch) else {
+                super.touchesMoved(touches, with: event)
+                return
+            }
+            move(to: touch.location(in: self))
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let touch = directTouch, touches.contains(touch) else {
+                super.touchesEnded(touches, with: event)
+                return
+            }
+            move(to: touch.location(in: self), buttons: 0)
+            directTouch = nil
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let touch = directTouch, touches.contains(touch) else {
+                super.touchesCancelled(touches, with: event)
+                return
+            }
+            move(to: touch.location(in: self), buttons: 0)
+            directTouch = nil
+        }
 
         func show(_ image: CGImage) {
             let size = CGSize(width: image.width, height: image.height)
